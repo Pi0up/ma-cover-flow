@@ -204,7 +204,7 @@ const REFLECTION_FRAGMENT_SHADER = `
     float lightEnergy = max(tex.r, max(tex.g, tex.b));
     float shadowlessMask = smoothstep(0.015, 0.12, lightEnergy);
     float alpha = fade * uOpacity * tex.a * shadowlessMask;
-    if (alpha <= 0.003) discard;
+    // Do not discard dark sleeve pixels so depth writes keep behind reflections occluded.
     gl_FragColor = vec4(tex.rgb * 0.72, alpha);
   }
 `;
@@ -792,27 +792,147 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
       }
     }
 
-    // Pass 2: Transparent floor reflections + spinning disc (depth-tested, no depth writes)
+    // Pass 2: Opaque-occluding floor reflections (front-to-back with depth writes so behind
+    // reflections never bleed through front ones) + spinning disc
     gl.enable(gl.BLEND);
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.depthMask(false);
+    gl.depthMask(true);
 
     if (unitQuadVao) {
-      gl.useProgram(reflectionProgram.program);
-      gl.uniformMatrix4fv(reflectionProgram.uniforms.projectionMatrix, false, projMatrix);
-      gl.uniform1i(reflectionProgram.uniforms.uMap, 0);
-      gl.bindVertexArray(unitQuadVao.vao);
+      const hasActiveDisc =
+        Boolean(discProgram && discReflectionProgram) &&
+        discState.ejectProgress > 0.01 &&
+        Boolean(ownerAlbum) &&
+        resolvedDiscType !== null;
+      const ownerTransform = hasActiveDisc
+        ? computeCoverTransform(
+            ownerDelta,
+            inspectProgress,
+            standbyProgress,
+            activeConfig,
+            activeRightClearance,
+          )
+        : null;
+      const drawDiscStage = Boolean(hasActiveDisc && ownerTransform?.visible);
+
+      let discModeVal = 0;
+      let discCoverTex: WebGLTexture | null = null;
+      let discArtTex: WebGLTexture | null = null;
+      let discHasArt = 0;
+      let discSlideX = 0;
+      let discAlpha = 0;
+      let discReflectionOpacity = 0;
+      let discRealismVal = 0;
+      let discSpinBlurVal = 0;
+      let worldDiscX = 0;
+      let worldDiscZ = 0;
+
+      if (drawDiscStage && ownerAlbum && ownerTransform && resolvedDiscType !== null) {
+        discModeVal = resolvedDiscType === "cd" ? 1 : 0;
+        discCoverTex = requestCoverTexture(ownerAlbum) ?? placeholderTexture;
+        discArtTex = discUrl ? requestDiscArtTexture(discUrl) : null;
+        discHasArt = discArtTex ? 1 : 0;
+        discSlideX = computeDiscSlideOffsetX(
+          discState.ejectProgress,
+          standbyProgress,
+          COVER_SIZE,
+          inspectProgress,
+        );
+        discAlpha = Math.min(1, discState.ejectProgress * 3.5);
+        discReflectionOpacity =
+          discAlpha *
+          ownerTransform.brightness *
+          activeConfig.reflectionStrength *
+          (0.9 - standbyProgress * 0.12);
+        discRealismVal = settings.discSpinStyle === "realistic" ? 1 : 0;
+        discSpinBlurVal = computeDiscSpinBlur(
+          discState.angularVelocity,
+          resolvedDiscType,
+          settings.discSpinStyle,
+        );
+
+        const discZOffset = -(COVER_THICKNESS / 2 + 0.035);
+        const cosY = Math.cos(ownerTransform.rotationY);
+        const sinY = Math.sin(ownerTransform.rotationY);
+        const sxLocal = discSlideX * ownerTransform.scale;
+        const szLocal = discZOffset * ownerTransform.scale;
+        worldDiscX = ownerTransform.x + sxLocal * cosY + szLocal * sinY;
+        worldDiscZ = ownerTransform.z - sxLocal * sinY + szLocal * cosY;
+      }
+
+      const drawDiscReflection = () => {
+        if (
+          !gl ||
+          !unitQuadVao ||
+          !discReflectionProgram ||
+          !drawDiscStage ||
+          !ownerTransform ||
+          discReflectionOpacity <= 0.003
+        ) {
+          return;
+        }
+        bindTextureUnit(0, discCoverTex);
+        bindTextureUnit(1, discArtTex ?? placeholderTexture);
+        gl.useProgram(discReflectionProgram.program);
+        mat4TransformY(
+          modelMatrix,
+          worldDiscX,
+          ownerTransform.y + REFLECTION_Y_OFFSET * ownerTransform.scale,
+          worldDiscZ,
+          ownerTransform.rotationY,
+          DISC_SIZE * ownerTransform.scale,
+          REFLECTION_HEIGHT * ownerTransform.scale,
+          ownerTransform.scale,
+        );
+        mat4Multiply(modelViewMatrix, viewMatrix, modelMatrix);
+        gl.uniformMatrix4fv(discReflectionProgram.uniforms.projectionMatrix, false, projMatrix);
+        gl.uniformMatrix4fv(discReflectionProgram.uniforms.modelViewMatrix, false, modelViewMatrix);
+        gl.uniform1i(discReflectionProgram.uniforms.uLabelMap, 0);
+        gl.uniform1i(discReflectionProgram.uniforms.uDiscArtMap, 1);
+        gl.uniform1f(discReflectionProgram.uniforms.uHasDiscArt, discHasArt);
+        gl.uniform1f(discReflectionProgram.uniforms.uMode, discModeVal);
+        gl.uniform1f(discReflectionProgram.uniforms.uRotation, discState.rotationRad);
+        gl.uniform3f(discReflectionProgram.uniforms.uRimColor, rimR, rimG, rimB);
+        gl.uniform1f(discReflectionProgram.uniforms.uOpacity, discReflectionOpacity);
+        gl.uniform1f(discReflectionProgram.uniforms.uRealism, discRealismVal);
+        gl.uniform1f(discReflectionProgram.uniforms.uSpinBlur, discSpinBlurVal);
+        gl.uniform1f(
+          discReflectionProgram.uniforms.uClipLeftUv,
+          computeDiscReflectionClipUv(discSlideX, COVER_SIZE, DISC_SIZE),
+        );
+        gl.drawElements(gl.TRIANGLES, unitQuadVao.indexCount, gl.UNSIGNED_SHORT, 0);
+      };
 
       reflectionSortOrder.length = visibleCovers.length;
       for (let i = 0; i < visibleCovers.length; i++) {
         reflectionSortOrder[i] = visibleCovers[i];
       }
-      reflectionSortOrder.sort((a, b) => a.z - b.z);
+      // Front-to-back order (closest z first) so each reflection writes depth and blocks objects behind
+      reflectionSortOrder.sort((a, b) => b.z - a.z);
+
+      gl.bindVertexArray(unitQuadVao.vao);
+      let reflectionProgActive = false;
+      let discReflectionDrawn = false;
+      const shouldDrawDiscReflection = drawDiscStage && discReflectionOpacity > 0.003;
 
       for (let i = 0; i < reflectionSortOrder.length; i++) {
         const c = reflectionSortOrder[i];
+        if (shouldDrawDiscReflection && !discReflectionDrawn && c.z < worldDiscZ) {
+          drawDiscReflection();
+          discReflectionDrawn = true;
+          reflectionProgActive = false;
+        }
+
         const t = c.transform;
         if (t.reflectionOpacity <= 0.003) continue;
+
+        if (!reflectionProgActive) {
+          gl.useProgram(reflectionProgram.program);
+          gl.uniformMatrix4fv(reflectionProgram.uniforms.projectionMatrix, false, projMatrix);
+          gl.uniform1i(reflectionProgram.uniforms.uMap, 0);
+          reflectionProgActive = true;
+        }
+
         mat4TransformY(
           modelMatrix,
           t.x,
@@ -831,118 +951,39 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
         gl.drawElements(gl.TRIANGLES, unitQuadVao.indexCount, gl.UNSIGNED_SHORT, 0);
       }
 
-      // Active Vinyl / CD Disc + synchronized reflection
-      if (
-        discProgram &&
-        discReflectionProgram &&
-        discState.ejectProgress > 0.01 &&
-        ownerAlbum &&
-        resolvedDiscType !== null
-      ) {
-        const ownerTransform = computeCoverTransform(
-          ownerDelta,
-          inspectProgress,
-          standbyProgress,
-          activeConfig,
-          activeRightClearance,
+      if (shouldDrawDiscReflection && !discReflectionDrawn) {
+        drawDiscReflection();
+      }
+
+      // Active Vinyl / CD Disc above the floor (reads sleeve depth, does not write depth)
+      gl.depthMask(false);
+      if (discProgram && drawDiscStage && ownerTransform) {
+        bindTextureUnit(0, discCoverTex);
+        bindTextureUnit(1, discArtTex ?? placeholderTexture);
+        gl.useProgram(discProgram.program);
+        mat4TransformY(
+          modelMatrix,
+          worldDiscX,
+          ownerTransform.y,
+          worldDiscZ,
+          ownerTransform.rotationY,
+          DISC_SIZE * ownerTransform.scale,
+          DISC_SIZE * ownerTransform.scale,
+          ownerTransform.scale,
         );
-        if (ownerTransform.visible) {
-          const modeVal = resolvedDiscType === "cd" ? 1 : 0;
-          const coverTex = requestCoverTexture(ownerAlbum) ?? placeholderTexture;
-          const discTex = discUrl ? requestDiscArtTexture(discUrl) : null;
-          const hasDiscArt = discTex ? 1 : 0;
-          const localSlideX = computeDiscSlideOffsetX(
-            discState.ejectProgress,
-            standbyProgress,
-            COVER_SIZE,
-            inspectProgress,
-          );
-          const alpha = Math.min(1, discState.ejectProgress * 3.5);
-          const reflectionOpacity =
-            alpha *
-            ownerTransform.brightness *
-            activeConfig.reflectionStrength *
-            (0.9 - standbyProgress * 0.12);
-          const realismVal = settings.discSpinStyle === "realistic" ? 1 : 0;
-          const spinBlurVal = computeDiscSpinBlur(
-            discState.angularVelocity,
-            resolvedDiscType,
-            settings.discSpinStyle,
-          );
-
-          const discZOffset = -(COVER_THICKNESS / 2 + 0.035);
-          const cosY = Math.cos(ownerTransform.rotationY);
-          const sinY = Math.sin(ownerTransform.rotationY);
-          const sxLocal = localSlideX * ownerTransform.scale;
-          const szLocal = discZOffset * ownerTransform.scale;
-          const worldDiscX = ownerTransform.x + sxLocal * cosY + szLocal * sinY;
-          const worldDiscZ = ownerTransform.z - sxLocal * sinY + szLocal * cosY;
-
-          bindTextureUnit(0, coverTex);
-          bindTextureUnit(1, discTex ?? placeholderTexture);
-
-          // Disc reflection
-          if (reflectionOpacity > 0.003) {
-            gl.useProgram(discReflectionProgram.program);
-            mat4TransformY(
-              modelMatrix,
-              worldDiscX,
-              ownerTransform.y + REFLECTION_Y_OFFSET * ownerTransform.scale,
-              worldDiscZ,
-              ownerTransform.rotationY,
-              DISC_SIZE * ownerTransform.scale,
-              REFLECTION_HEIGHT * ownerTransform.scale,
-              ownerTransform.scale,
-            );
-            mat4Multiply(modelViewMatrix, viewMatrix, modelMatrix);
-            gl.uniformMatrix4fv(discReflectionProgram.uniforms.projectionMatrix, false, projMatrix);
-            gl.uniformMatrix4fv(
-              discReflectionProgram.uniforms.modelViewMatrix,
-              false,
-              modelViewMatrix,
-            );
-            gl.uniform1i(discReflectionProgram.uniforms.uLabelMap, 0);
-            gl.uniform1i(discReflectionProgram.uniforms.uDiscArtMap, 1);
-            gl.uniform1f(discReflectionProgram.uniforms.uHasDiscArt, hasDiscArt);
-            gl.uniform1f(discReflectionProgram.uniforms.uMode, modeVal);
-            gl.uniform1f(discReflectionProgram.uniforms.uRotation, discState.rotationRad);
-            gl.uniform3f(discReflectionProgram.uniforms.uRimColor, rimR, rimG, rimB);
-            gl.uniform1f(discReflectionProgram.uniforms.uOpacity, reflectionOpacity);
-            gl.uniform1f(discReflectionProgram.uniforms.uRealism, realismVal);
-            gl.uniform1f(discReflectionProgram.uniforms.uSpinBlur, spinBlurVal);
-            gl.uniform1f(
-              discReflectionProgram.uniforms.uClipLeftUv,
-              computeDiscReflectionClipUv(localSlideX, COVER_SIZE, DISC_SIZE),
-            );
-            gl.drawElements(gl.TRIANGLES, unitQuadVao.indexCount, gl.UNSIGNED_SHORT, 0);
-          }
-
-          // Disc itself
-          gl.useProgram(discProgram.program);
-          mat4TransformY(
-            modelMatrix,
-            worldDiscX,
-            ownerTransform.y,
-            worldDiscZ,
-            ownerTransform.rotationY,
-            DISC_SIZE * ownerTransform.scale,
-            DISC_SIZE * ownerTransform.scale,
-            ownerTransform.scale,
-          );
-          mat4Multiply(modelViewMatrix, viewMatrix, modelMatrix);
-          gl.uniformMatrix4fv(discProgram.uniforms.projectionMatrix, false, projMatrix);
-          gl.uniformMatrix4fv(discProgram.uniforms.modelViewMatrix, false, modelViewMatrix);
-          gl.uniform1i(discProgram.uniforms.uLabelMap, 0);
-          gl.uniform1i(discProgram.uniforms.uDiscArtMap, 1);
-          gl.uniform1f(discProgram.uniforms.uHasDiscArt, hasDiscArt);
-          gl.uniform1f(discProgram.uniforms.uMode, modeVal);
-          gl.uniform1f(discProgram.uniforms.uRotation, discState.rotationRad);
-          gl.uniform3f(discProgram.uniforms.uRimColor, rimR, rimG, rimB);
-          gl.uniform1f(discProgram.uniforms.uAlpha, alpha);
-          gl.uniform1f(discProgram.uniforms.uRealism, realismVal);
-          gl.uniform1f(discProgram.uniforms.uSpinBlur, spinBlurVal);
-          gl.drawElements(gl.TRIANGLES, unitQuadVao.indexCount, gl.UNSIGNED_SHORT, 0);
-        }
+        mat4Multiply(modelViewMatrix, viewMatrix, modelMatrix);
+        gl.uniformMatrix4fv(discProgram.uniforms.projectionMatrix, false, projMatrix);
+        gl.uniformMatrix4fv(discProgram.uniforms.modelViewMatrix, false, modelViewMatrix);
+        gl.uniform1i(discProgram.uniforms.uLabelMap, 0);
+        gl.uniform1i(discProgram.uniforms.uDiscArtMap, 1);
+        gl.uniform1f(discProgram.uniforms.uHasDiscArt, discHasArt);
+        gl.uniform1f(discProgram.uniforms.uMode, discModeVal);
+        gl.uniform1f(discProgram.uniforms.uRotation, discState.rotationRad);
+        gl.uniform3f(discProgram.uniforms.uRimColor, rimR, rimG, rimB);
+        gl.uniform1f(discProgram.uniforms.uAlpha, discAlpha);
+        gl.uniform1f(discProgram.uniforms.uRealism, discRealismVal);
+        gl.uniform1f(discProgram.uniforms.uSpinBlur, discSpinBlurVal);
+        gl.drawElements(gl.TRIANGLES, unitQuadVao.indexCount, gl.UNSIGNED_SHORT, 0);
       }
     }
 

@@ -259,7 +259,7 @@ export const DISC_REFLECTION_FRAGMENT_SHADER = `
     float lightEnergy = max(disc.r, max(disc.g, disc.b));
     float shadowlessMask = smoothstep(0.015, 0.12, lightEnergy);
     float alpha = disc.a * sleeveOccMask * fade * uOpacity * shadowlessMask;
-    if (alpha <= 0.003) discard;
+    // Do not discard low-energy (dark vinyl) pixels inside the disc silhouette so depth occlusion blocks covers behind.
     gl_FragColor = vec4(disc.rgb * 0.72, alpha);
   }
 `;
