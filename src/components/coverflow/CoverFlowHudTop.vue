@@ -2,13 +2,21 @@
   <header
     :class="
       cn(
-        'pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 px-4 pt-4 transition-opacity duration-500 sm:px-6 sm:pt-5',
-        dimmed && !searchOpen && !sortMenuOpen ? 'opacity-35 hover:opacity-100' : 'opacity-100',
+        'pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 px-4 pt-4 transition-all ease-out sm:px-6 sm:pt-5',
+        standby
+          ? '-translate-y-3 opacity-0 duration-1000'
+          : dimmed && !searchOpen && !sortMenuOpen
+            ? 'translate-y-0 opacity-40 duration-500 hover:opacity-100'
+            : 'translate-y-0 opacity-100 duration-500',
       )
     "
   >
     <!-- Left: Back + subtle library context -->
-    <div class="pointer-events-auto flex items-center gap-2.5">
+    <div
+      :class="
+        cn('flex items-center gap-2.5', standby ? 'pointer-events-none' : 'pointer-events-auto')
+      "
+    >
       <button
         type="button"
         class="inline-flex h-10 items-center gap-2 rounded-full border border-white/12 bg-zinc-950/60 px-3.5 text-sm font-medium text-zinc-100 backdrop-blur-xl transition hover:border-white/25 hover:bg-zinc-900/80"
@@ -34,7 +42,11 @@
     </div>
 
     <!-- Right: Search, Favorites, Sort, Follow Playback -->
-    <div class="pointer-events-auto flex items-center gap-2">
+    <div
+      :class="
+        cn('flex items-center gap-2', standby ? 'pointer-events-none' : 'pointer-events-auto')
+      "
+    >
       <!-- Expandable search input -->
       <div
         v-if="searchOpen"
@@ -153,7 +165,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { ArrowLeft, ArrowUpDown, Disc3, Heart, Search, X } from "@lucide/vue";
 import { cn } from "@/lib/utils";
@@ -169,6 +181,7 @@ const props = defineProps<{
   searchQuery: string;
   followPlayback: boolean;
   dimmed: boolean;
+  standby: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -177,6 +190,7 @@ const emit = defineEmits<{
   toggleFavorites: [];
   toggleFollowPlayback: [];
   "update:searchQuery": [value: string];
+  "update:interactionOpen": [open: boolean];
 }>();
 
 const { t } = useI18n();
@@ -214,6 +228,19 @@ function selectSort(field: SortField): void {
   sortMenuOpen.value = false;
   emit("selectSort", field);
 }
+
+watch([searchOpen, sortMenuOpen], ([isSearch, isSort]) => {
+  emit("update:interactionOpen", isSearch || isSort);
+});
+
+watch(
+  () => props.standby,
+  (inStandby) => {
+    if (inStandby) {
+      sortMenuOpen.value = false;
+    }
+  },
+);
 
 defineExpose({
   openSearch,

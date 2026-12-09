@@ -3,22 +3,59 @@
     v-if="album"
     :class="
       cn(
-        'pointer-events-none absolute inset-x-0 bottom-[7.25rem] z-20 flex flex-col items-center px-6 text-center transition-all duration-300 sm:bottom-[7.5rem]',
-        hidden ? 'translate-y-4 opacity-0' : 'translate-y-0 opacity-100',
+        'pointer-events-none absolute inset-x-0 z-20 flex flex-col items-center px-6 text-center transition-all ease-out',
+        hidden
+          ? 'bottom-[7.25rem] translate-y-4 opacity-0 duration-300 sm:bottom-[7.5rem]'
+          : standby
+            ? 'bottom-10 translate-y-0 opacity-100 duration-1000 sm:bottom-12'
+            : 'bottom-[7.25rem] translate-y-0 opacity-100 duration-500 sm:bottom-[7.5rem]',
       )
     "
   >
-    <h1 class="max-w-xl truncate text-lg font-semibold tracking-tight text-white sm:text-2xl">
+    <!-- Currently playing track title (smoothly revealed in ambient standby mode) -->
+    <div
+      :class="
+        cn(
+          'flex max-w-xl items-center justify-center gap-2 overflow-hidden transition-all ease-out',
+          standby && playingTrackTitle
+            ? 'mb-2 max-h-8 translate-y-0 opacity-100 duration-1000'
+            : 'mb-0 max-h-0 -translate-y-1 opacity-0 duration-500',
+        )
+      "
+    >
+      <Music2 :class="cn('h-3.5 w-3.5 shrink-0 text-sky-400', isPlaying && 'animate-pulse')" />
+      <p class="truncate text-sm font-medium tracking-wide text-zinc-200 sm:text-base">
+        {{ playingTrackTitle }}
+      </p>
+    </div>
+
+    <!-- Album Title -->
+    <h1
+      :class="
+        cn(
+          'max-w-xl truncate font-semibold tracking-tight text-white transition-all duration-1000 ease-out',
+          standby ? 'text-xl sm:text-2xl' : 'text-lg sm:text-2xl',
+        )
+      "
+    >
       {{ album.name }}
     </h1>
+
+    <!-- Artist & Year -->
     <p class="mt-0.5 max-w-lg truncate text-sm text-zinc-300/85">
       <span>{{ artistLabel }}</span>
       <span v-if="album.year" class="text-zinc-500"> · {{ album.year }}</span>
     </p>
 
+    <!-- Action Buttons (gently folded away during ambient standby) -->
     <div
       :class="
-        cn('mt-3.5 flex items-center gap-2', hidden ? 'pointer-events-none' : 'pointer-events-auto')
+        cn(
+          'flex items-center gap-2 overflow-hidden transition-all ease-out',
+          hidden || standby
+            ? 'pointer-events-none mt-0 max-h-0 translate-y-2 opacity-0 duration-1000'
+            : 'pointer-events-auto mt-3.5 max-h-12 translate-y-0 opacity-100 duration-500',
+        )
       "
     >
       <button
@@ -47,7 +84,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
-import { ListMusic, Play } from "@lucide/vue";
+import { ListMusic, Music2, Play } from "@lucide/vue";
 import { formatArtists } from "@/helpers/coverflow/scrubber";
 import { cn } from "@/lib/utils";
 import type { Album } from "@/plugins/api/interfaces";
@@ -55,6 +92,9 @@ import type { Album } from "@/plugins/api/interfaces";
 const props = defineProps<{
   album: Album | undefined;
   hidden: boolean;
+  standby: boolean;
+  playingTrackTitle?: string | null;
+  isPlaying?: boolean;
 }>();
 
 const emit = defineEmits<{

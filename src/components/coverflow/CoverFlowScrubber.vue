@@ -3,8 +3,8 @@
     v-if="total > 1"
     :class="
       cn(
-        'pointer-events-none relative mx-auto flex w-full max-w-md flex-col items-center px-6 transition-opacity duration-300',
-        hidden ? 'opacity-0' : 'opacity-100',
+        'pointer-events-none relative mx-auto flex w-full max-w-md flex-col items-center px-6 transition-all ease-out',
+        hidden ? 'translate-y-3 opacity-0 duration-1000' : 'translate-y-0 opacity-100 duration-500',
       )
     "
   >

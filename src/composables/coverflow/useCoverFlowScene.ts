@@ -32,6 +32,7 @@ export interface CoverFlowSceneOptions {
   albums: Ref<Album[]>;
   scrollPosition: Ref<number>;
   isInspecting: Ref<boolean>;
+  isStandby: Ref<boolean>;
   isMobile: Ref<boolean>;
   reducedMotion: Ref<boolean>;
   ambientColor: Ref<RgbColor>;
@@ -45,6 +46,7 @@ const REFLECTION_GAP = 0.03;
 const MAX_TEXTURE_CACHE = 48;
 const MAX_PIXEL_RATIO = 2;
 const INSPECT_LERP_SPEED = 7.5;
+const STANDBY_LERP_SPEED = 2.6;
 const CAMERA_FOV = 40;
 const BASE_CAMERA_Z = 6.2;
 const BASE_CAMERA_Y = 0.15;
@@ -181,6 +183,7 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
   const sharedRimColor = new THREE.Color(0x3b82f6);
 
   let inspectProgress = 0;
+  let standbyProgress = 0;
   let currentLightRgb: RgbColor = { ...DEFAULT_AMBIENT_COLOR };
   let isDisposed = false;
 
@@ -325,26 +328,35 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
     if (!camera || !scene) return;
 
     const targetInspect = options.isInspecting.value ? 1 : 0;
+    const targetStandby = options.isStandby.value && !options.isInspecting.value ? 1 : 0;
     if (options.reducedMotion.value) {
       inspectProgress = targetInspect;
+      standbyProgress = targetStandby;
     } else {
       inspectProgress +=
         (targetInspect - inspectProgress) * (1 - Math.exp(-INSPECT_LERP_SPEED * dtSeconds));
       if (Math.abs(targetInspect - inspectProgress) < 0.001) {
         inspectProgress = targetInspect;
       }
+
+      const standbyRate = targetStandby > standbyProgress ? STANDBY_LERP_SPEED : 5.5;
+      standbyProgress +=
+        (targetStandby - standbyProgress) * (1 - Math.exp(-standbyRate * dtSeconds));
+      if (Math.abs(targetStandby - standbyProgress) < 0.001) {
+        standbyProgress = targetStandby;
+      }
     }
 
-    // Smooth camera framing: center during browsing, shifted cleanly during tracklist inspect
+    // Smooth camera framing: center during browsing, shifted cleanly during tracklist inspect, gently zoomed in standby
     const aspect = camera.aspect || 1.6;
     const portraitScale = aspect < 1 ? 1.38 : 1;
-    const baseZ = BASE_CAMERA_Z * portraitScale;
+    const baseZ = BASE_CAMERA_Z * portraitScale - standbyProgress * 0.28;
 
     if (options.isMobile.value) {
       camera.position.x = 0;
-      camera.position.y = BASE_CAMERA_Y - inspectProgress * 0.72;
+      camera.position.y = BASE_CAMERA_Y + standbyProgress * 0.06 - inspectProgress * 0.72;
       camera.position.z = baseZ - inspectProgress * 0.4;
-      camera.lookAt(0, -inspectProgress * 0.78, 0);
+      camera.lookAt(0, -inspectProgress * 0.78 - standbyProgress * 0.08, 0);
     } else {
       const compactDesktop = aspect < 1.35;
       const inspectShiftX = compactDesktop
@@ -352,9 +364,9 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
         : Math.min(1.65, Math.max(1.25, aspect * 0.92));
       const inspectZAdjust = compactDesktop ? 0.45 : -0.55;
       camera.position.x = inspectProgress * inspectShiftX;
-      camera.position.y = BASE_CAMERA_Y;
+      camera.position.y = BASE_CAMERA_Y + standbyProgress * 0.06;
       camera.position.z = baseZ + inspectProgress * inspectZAdjust;
-      camera.lookAt(inspectProgress * (inspectShiftX * 0.92), -0.06, 0);
+      camera.lookAt(inspectProgress * (inspectShiftX * 0.92), -0.06 - standbyProgress * 0.06, 0);
     }
 
     // Smoothly blend rim sheen color with active album ambient color
@@ -374,7 +386,7 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
     for (let idx = start; idx <= end && slotCursor < slots.length; idx++) {
       const album = list[idx];
       const slot = slots[slotCursor++];
-      const transform = computeCoverTransform(idx - scrollPos, inspectProgress);
+      const transform = computeCoverTransform(idx - scrollPos, inspectProgress, standbyProgress);
 
       slot.albumIndex = idx;
       if (slot.albumUri !== album.uri) {

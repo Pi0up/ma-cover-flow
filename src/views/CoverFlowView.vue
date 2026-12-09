@@ -1,7 +1,13 @@
 <template>
   <main
-    class="relative flex h-full w-full flex-col overflow-hidden bg-[#050608] text-zinc-100 select-none"
-    @pointermove="onPointerActivity"
+    :class="
+      cn(
+        'relative flex h-full w-full flex-col overflow-hidden bg-[#050608] text-zinc-100 select-none',
+        standby.isStandby.value && 'cursor-none',
+      )
+    "
+    @pointermove="onPointerMove"
+    @pointerdown="onUserInteraction"
   >
     <!-- Dynamic cinema ambient glow extracted from active album cover -->
     <div
@@ -14,7 +20,7 @@
       class="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-[#050608] via-[#050608]/75 to-transparent"
     />
 
-    <!-- Top Minimal HUD -->
+    <!-- Top Minimal HUD (fades completely in ambient standby) -->
     <CoverFlowHudTop
       ref="hudTopRef"
       :total-count="library.totalCount.value"
@@ -25,11 +31,13 @@
       :search-query="library.searchQuery.value"
       :follow-playback="follow.enabled.value"
       :dimmed="hudDimmed && !isInspecting"
+      :standby="standby.isStandby.value"
       @back="navigateBack"
       @select-sort="onSelectSort"
       @toggle-favorites="onToggleFavorites"
       @toggle-follow-playback="onToggleFollowPlayback"
       @update:search-query="(val) => (library.searchQuery.value = val)"
+      @update:interaction-open="(open) => (hudInteractionOpen = open)"
     />
 
     <!-- WebGL Cover Flow Stage -->
@@ -65,10 +73,13 @@
       </div>
     </div>
 
-    <!-- Centered Album Caption (hidden smoothly while tracklist panel is open) -->
+    <!-- Centered Album Caption (simplifies gracefully to pure typography + playing track in standby) -->
     <CoverFlowAlbumCaption
       :album="activeAlbum"
       :hidden="isInspecting || !scene.webglAvailable.value"
+      :standby="standby.isStandby.value"
+      :playing-track-title="activePlayer?.current_media?.title ?? null"
+      :is-playing="activePlayer?.playback_state === PlaybackState.PLAYING"
       @play="(album) => library.playAlbum(album)"
       @inspect="openInspect"
     />
@@ -86,7 +97,7 @@
       @play-track="(album, track) => library.playTrack(album, track)"
     />
 
-    <!-- Bottom Stack: Scrubber + Floating Now Playing Pill -->
+    <!-- Bottom Stack: Scrubber + Floating Now Playing Pill (both fade smoothly in standby) -->
     <div
       class="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-2.5 pb-4 sm:pb-5"
     >
@@ -95,12 +106,15 @@
         :active-index="physics.activeIndex.value"
         :total="library.albums.value.length"
         :marker="scrubberMarker"
-        :hidden="isInspecting || !scene.webglAvailable.value"
+        :hidden="isInspecting || standby.isStandby.value || !scene.webglAvailable.value"
         @scrub="onScrub"
         @scrub-end="physics.snapToNearest"
       />
 
-      <CoverFlowNowPlayingPill />
+      <CoverFlowNowPlayingPill
+        :hidden="standby.isStandby.value"
+        @update:menu-open="(open) => (playerMenuOpen = open)"
+      />
     </div>
   </main>
 </template>
@@ -122,11 +136,14 @@ import { useCoverFlowLibrary } from "@/composables/coverflow/useCoverFlowLibrary
 import { useCoverFlowPhysics } from "@/composables/coverflow/useCoverFlowPhysics";
 import { useCoverFlowScene } from "@/composables/coverflow/useCoverFlowScene";
 import { useFollowPlayback } from "@/composables/coverflow/useFollowPlayback";
+import { useIdleStandby } from "@/composables/coverflow/useIdleStandby";
 import { getScrubberMarker } from "@/helpers/coverflow/scrubber";
-import type { Album, SortField } from "@/plugins/api/interfaces";
+import { cn } from "@/lib/utils";
+import { PlaybackState, type Album, type SortField } from "@/plugins/api/interfaces";
 import { activePlayer, store } from "@/plugins/store";
 
 const HUD_IDLE_DIM_MS = 4500;
+const POINTER_WAKE_THRESHOLD_PX = 6;
 
 const router = useRouter();
 const { t } = useI18n();
@@ -138,18 +155,19 @@ const isMobile = computed(() => store.mobileLayout);
 const library = useCoverFlowLibrary();
 const isInspecting = ref(false);
 const hudDimmed = ref(false);
+const hudInteractionOpen = ref(false);
+const playerMenuOpen = ref(false);
 const hudTopRef = ref<InstanceType<typeof CoverFlowHudTop> | null>(null);
 let hudDimTimer: ReturnType<typeof setTimeout> | null = null;
+let lastPointerX = 0;
+let lastPointerY = 0;
 
 const albumCount = computed(() => library.albums.value.length);
 
 const physics = useCoverFlowPhysics({
   itemCount: albumCount,
   reducedMotion,
-  onUserActivity: () => {
-    wakeHud();
-    follow.notifyUserActivity();
-  },
+  onUserActivity: () => onUserInteraction(),
 });
 
 const activeAlbum = computed<Album | undefined>(
@@ -165,10 +183,29 @@ const follow = useFollowPlayback({
   onFocusAlbumIndex: (index) => physics.scrollToIndex(index),
 });
 
+const standbyBlocked = computed(
+  () =>
+    isInspecting.value ||
+    hudInteractionOpen.value ||
+    playerMenuOpen.value ||
+    library.searchQuery.value.trim().length > 0 ||
+    library.albums.value.length === 0,
+);
+
+const standby = useIdleStandby({
+  blocked: standbyBlocked,
+  onEnterStandby: () => {
+    if (follow.enabled.value) {
+      follow.tryFocusPlayingAlbum(true);
+    }
+  },
+});
+
 const scene = useCoverFlowScene({
   albums: library.albums,
   scrollPosition: physics.scrollPosition,
   isInspecting,
+  isStandby: standby.isStandby,
   isMobile,
   reducedMotion,
   ambientColor: ambient.activeColor,
@@ -202,9 +239,18 @@ function wakeHud(): void {
   }, HUD_IDLE_DIM_MS);
 }
 
-function onPointerActivity(): void {
+function onUserInteraction(): void {
   wakeHud();
   follow.notifyUserActivity();
+  standby.notifyActivity();
+}
+
+function onPointerMove(event: PointerEvent): void {
+  const moved = Math.hypot(event.clientX - lastPointerX, event.clientY - lastPointerY);
+  if (moved < POINTER_WAKE_THRESHOLD_PX) return;
+  lastPointerX = event.clientX;
+  lastPointerY = event.clientY;
+  onUserInteraction();
 }
 
 function navigateBack(): void {
@@ -223,6 +269,7 @@ function closeInspect(): void {
 }
 
 function onStartDrag(): void {
+  onUserInteraction();
   if (isInspecting.value) {
     closeInspect();
   }
@@ -230,18 +277,19 @@ function onStartDrag(): void {
 }
 
 function onWheel(deltaX: number, deltaY: number): void {
+  onUserInteraction();
   if (isInspecting.value) return;
   physics.handleWheel(deltaX, deltaY);
 }
 
 function onScrub(normalized: number): void {
+  onUserInteraction();
   if (isInspecting.value) closeInspect();
   physics.scrubTo(normalized);
 }
 
 function onCoverClicked(index: number): void {
-  wakeHud();
-  follow.notifyUserActivity();
+  onUserInteraction();
   if (index === physics.activeIndex.value) {
     if (isInspecting.value) {
       closeInspect();
@@ -255,18 +303,21 @@ function onCoverClicked(index: number): void {
 }
 
 function onSelectSort(field: SortField): void {
+  onUserInteraction();
   closeInspect();
   physics.scrollToIndex(0, true);
   library.setSort(field);
 }
 
 function onToggleFavorites(): void {
+  onUserInteraction();
   closeInspect();
   physics.scrollToIndex(0, true);
   library.toggleFavorites();
 }
 
 function onToggleFollowPlayback(): void {
+  onUserInteraction();
   const enabled = follow.toggle();
   toast.success(enabled ? t("coverflow.follow_playback_on") : t("coverflow.follow_playback_off"));
 }
@@ -279,7 +330,18 @@ function isEditableElement(target: EventTarget | null): boolean {
 
 function onKeyDown(event: KeyboardEvent): void {
   if (isEditableElement(event.target)) return;
-  wakeHud();
+
+  if (event.key.toLowerCase() === "s" && !event.metaKey && !event.ctrlKey && !event.altKey) {
+    event.preventDefault();
+    if (standby.isStandby.value) {
+      onUserInteraction();
+    } else {
+      standby.enterStandbyNow();
+    }
+    return;
+  }
+
+  onUserInteraction();
 
   if (event.key === "/") {
     event.preventDefault();
@@ -330,6 +392,7 @@ onMounted(async () => {
   wakeHud();
   await library.loadAlbums();
   follow.tryFocusPlayingAlbum();
+  standby.start();
 });
 
 onBeforeUnmount(() => {

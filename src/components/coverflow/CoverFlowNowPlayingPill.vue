@@ -1,5 +1,14 @@
 <template>
-  <div class="pointer-events-auto relative flex items-center justify-center">
+  <div
+    :class="
+      cn(
+        'relative flex items-center justify-center transition-all ease-out',
+        hidden
+          ? 'pointer-events-none translate-y-4 opacity-0 duration-1000'
+          : 'pointer-events-auto translate-y-0 opacity-100 duration-500',
+      )
+    "
+  >
     <!-- Player selector popover -->
     <div
       v-if="playerMenuOpen"
@@ -112,7 +121,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
 import { Check, Pause, Play, SkipForward, Speaker, Volume2, VolumeX } from "@lucide/vue";
@@ -121,8 +130,29 @@ import { api } from "@/plugins/api";
 import { PlaybackState, type Player } from "@/plugins/api/interfaces";
 import { activePlayer, availablePlayers, setSelectedPlayerId } from "@/plugins/store";
 
+const props = defineProps<{
+  hidden?: boolean;
+}>();
+
+const emit = defineEmits<{
+  "update:menuOpen": [open: boolean];
+}>();
+
 const { t } = useI18n();
 const playerMenuOpen = ref(false);
+
+watch(playerMenuOpen, (open) => {
+  emit("update:menuOpen", open);
+});
+
+watch(
+  () => props.hidden,
+  (isHidden) => {
+    if (isHidden) {
+      playerMenuOpen.value = false;
+    }
+  },
+);
 
 const players = availablePlayers;
 

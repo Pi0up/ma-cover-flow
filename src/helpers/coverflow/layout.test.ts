@@ -46,6 +46,19 @@ describe("coverflow layout helper", () => {
     expect(sideInspect.z).toBeLessThan(sideNormal.z);
   });
 
+  it("spotlights the hero cover and softly dims/blurs neighbors in standby mode", () => {
+    const centerRest = computeCoverTransform(0, 0, 0);
+    const centerStandby = computeCoverTransform(0, 0, 1);
+    const sideRest = computeCoverTransform(1, 0, 0);
+    const sideStandby = computeCoverTransform(1, 0, 1);
+
+    expect(centerStandby.brightness).toBe(1);
+    expect(centerStandby.blur).toBe(0);
+    expect(centerStandby.scale).toBeGreaterThan(centerRest.scale);
+    expect(sideStandby.brightness).toBeLessThan(sideRest.brightness);
+    expect(sideStandby.blur).toBeGreaterThan(sideRest.blur);
+  });
+
   it("computes clamped visible windows for virtualized libraries", () => {
     expect(computeVisibleWindow(0, 0)).toEqual({ start: 0, end: -1 });
     expect(computeVisibleWindow(0, 50, 7)).toEqual({ start: 0, end: 7 });
