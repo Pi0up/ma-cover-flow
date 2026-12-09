@@ -5,6 +5,11 @@ All notable changes to `ma-cover-flow` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.1] - 2026-12-09
+
+### Changed
+- Smoothly tucked the spinning Vinyl / CD disc further back inside the album sleeve during Ambient Standby mode (`40%` → `23%` protrusion via `computeDiscSlideOffsetX`), keeping only a discreet spinning crescent beside the cover with synchronized sleeve-edge reflection clipping.
+
 ## [0.8.0] - 2026-12-09
 
 ### Added
