@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.13
+
+- Optically raised and centered the 3D cover row (`computeStageCameraY`) so sleeves sit evenly balanced between the fixed top app bar and the floating bottom player controls instead of riding low.
+
 ## 0.10.12
 
 - Applied tuned optical CD shader values (`discShaders.ts`, `disc.ts`): seamless `2π`-periodic rotation with zero loop seam, focused conical rainbow rays instead of full-disc iridescence, ultra-subtle striations, `0.45` slide-out ratio, and refined `20%` / `0.008` blur / `0.03` floating floor reflections.

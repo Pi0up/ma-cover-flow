@@ -4,6 +4,7 @@ import {
   computeCoverTransform,
   computeInspectCameraFraming,
   computeResponsiveCameraZ,
+  computeStageCameraY,
   computeVisibleWindow,
   DEFAULT_LAYOUT_CONFIG,
 } from "@/helpers/coverflow/layout";
@@ -228,5 +229,26 @@ describe("coverflow layout helper", () => {
     const frustumWidthPortrait =
       2 * (portraitZ - DEFAULT_LAYOUT_CONFIG.centerZ) * tanHalfFov * portraitAspect;
     expect(heroHeightNormal / frustumWidthPortrait).toBeLessThanOrEqual(0.7201);
+  });
+
+  it("offsets camera Y downward to lift and optically center the cover line above the floating player", () => {
+    const camZ = 6.2;
+    const centerZ = DEFAULT_LAYOUT_CONFIG.centerZ;
+    const yNormal = computeStageCameraY({
+      cameraZ: camZ,
+      centerZ,
+      fovDeg: 40,
+      standbyProgress: 0,
+    });
+    const yStandby = computeStageCameraY({
+      cameraZ: camZ,
+      centerZ,
+      fovDeg: 40,
+      standbyProgress: 1,
+    });
+
+    expect(yNormal).toBeLessThan(0);
+    expect(yStandby).toBeLessThan(0);
+    expect(Math.abs(yNormal)).toBeGreaterThan(Math.abs(yStandby));
   });
 });

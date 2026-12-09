@@ -28,6 +28,7 @@ import {
   computeCoverTransform,
   computeInspectCameraFraming,
   computeResponsiveCameraZ,
+  computeStageCameraY,
   computeVisibleWindow,
   DEFAULT_LAYOUT_CONFIG,
 } from "@/helpers/coverflow/layout";
@@ -74,7 +75,6 @@ const MAX_PIXEL_RATIO = 2;
 const INSPECT_LERP_SPEED = 7.5;
 const STANDBY_LERP_SPEED = 2.6;
 const CAMERA_FOV = 40;
-const BASE_CAMERA_Y = 0;
 
 const SHARED_VERTEX_SHADER = `
   varying vec2 vUv;
@@ -634,7 +634,7 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
         )
       : 0;
 
-    // Smooth responsive camera framing: hero cover scales with vertical stage height
+    // Smooth responsive camera framing: hero cover scales with stage height and centers optically
     const aspect = camera.aspect || 1.6;
     const baseZ = computeResponsiveCameraZ({
       aspect,
@@ -644,12 +644,18 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
       coverSize: COVER_SIZE,
       standbyProgress,
     });
+    const baseY = computeStageCameraY({
+      cameraZ: baseZ,
+      centerZ: activeConfig.centerZ,
+      fovDeg: CAMERA_FOV,
+      standbyProgress,
+    });
 
     if (options.isMobile.value) {
       camera.position.x = 0;
-      camera.position.y = BASE_CAMERA_Y - inspectProgress * 0.72;
+      camera.position.y = baseY - inspectProgress * 0.72;
       camera.position.z = baseZ - inspectProgress * 0.4;
-      camera.lookAt(0, -inspectProgress * 0.78, 0);
+      camera.lookAt(0, baseY - inspectProgress * 0.78, 0);
     } else {
       const viewportWidth = containerEl?.clientWidth || window.innerWidth || 1280;
       const inspectFraming = computeInspectCameraFraming({
@@ -664,10 +670,17 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
         discSlideX: heroDiscSlideX,
         isDiscVisible: isHeroDiscVisible,
       });
+      const activeZ = baseZ + inspectProgress * (inspectFraming.cameraZ - baseZ);
+      const activeY = computeStageCameraY({
+        cameraZ: activeZ,
+        centerZ: activeConfig.centerZ,
+        fovDeg: CAMERA_FOV,
+        standbyProgress: standbyProgress * (1 - inspectProgress),
+      });
       camera.position.x = inspectProgress * inspectFraming.cameraX;
-      camera.position.y = BASE_CAMERA_Y;
-      camera.position.z = baseZ + inspectProgress * (inspectFraming.cameraZ - baseZ);
-      camera.lookAt(camera.position.x, 0, 0);
+      camera.position.y = activeY;
+      camera.position.z = activeZ;
+      camera.lookAt(camera.position.x, activeY, 0);
     }
 
     const { start, end } = computeVisibleWindow(scrollPos, list.length, activeConfig.visibleRadius);
@@ -852,17 +865,22 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
     containerEl.appendChild(renderer.domElement);
 
     scene = new THREE.Scene();
+    const initialZ = computeResponsiveCameraZ({
+      aspect: 16 / 9,
+      fovDeg: CAMERA_FOV,
+      centerZ: DEFAULT_LAYOUT_CONFIG.centerZ,
+      centerScale: DEFAULT_LAYOUT_CONFIG.centerScale,
+      coverSize: COVER_SIZE,
+    });
     camera = new THREE.PerspectiveCamera(CAMERA_FOV, 16 / 9, 0.1, 40);
     camera.position.set(
       0,
-      BASE_CAMERA_Y,
-      computeResponsiveCameraZ({
-        aspect: 16 / 9,
-        fovDeg: CAMERA_FOV,
+      computeStageCameraY({
+        cameraZ: initialZ,
         centerZ: DEFAULT_LAYOUT_CONFIG.centerZ,
-        centerScale: DEFAULT_LAYOUT_CONFIG.centerScale,
-        coverSize: COVER_SIZE,
+        fovDeg: CAMERA_FOV,
       }),
+      initialZ,
     );
 
     coverGeometry = new THREE.BoxGeometry(COVER_SIZE, COVER_SIZE, COVER_THICKNESS);
