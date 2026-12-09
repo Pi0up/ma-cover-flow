@@ -5,6 +5,11 @@ All notable changes to `ma-cover-flow` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.2] - 2026-12-09
+
+### Fixed
+- Anchored the spinning Vinyl / CD disc strictly to the owning playing album's 3D sleeve frame (`findActiveAlbumIndex` + local sleeve-axis sliding) so scrolling away to another album retracts the disc cleanly inside the playing album's own sleeve instead of jumping onto the newly centered non-playing cover.
+
 ## [0.7.1] - 2026-12-09
 
 ### Changed
