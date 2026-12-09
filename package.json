@@ -1,6 +1,6 @@
 {
   "name": "ma-cover-flow",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "private": false,
   "type": "module",
   "description": "Immersive WebGL 3D Cover Flow view for Music Assistant, built to Music Assistant frontend conventions.",
