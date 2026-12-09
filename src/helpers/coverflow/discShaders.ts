@@ -160,12 +160,29 @@ const SHARED_DISC_EVAL = `
       surfaceColor += (rainbow * prismLobe * (0.14 + 0.14 * realism) + vec3(0.12) * prismSecondary);
       surfaceColor += vec3(0.24) * outerEdge + vec3(0.32) * mirrorBand;
     } else {
-      vec3 coverSample = sampleAngularBlur(uLabelMap, p, rotation, spinBlur).rgb;
-      float microTrack = (sin(r * 240.0) * 0.5 + 0.5) * 0.04;
-      vec3 silverBase = vec3(0.72, 0.75, 0.80) + vec3(microTrack) + rainbow * (prismLobe * (0.42 + 0.22 * realism) + prismSecondary * 0.18);
-      silverBase += rimColor * 0.12;
-      surfaceColor = mix(silverBase, coverSample * 0.94 + rainbow * prismLobe * (0.22 + 0.12 * realism), 0.64);
-      surfaceColor += vec3(0.28) * outerEdge + vec3(0.38) * mirrorBand;
+      // Pure metallic silver optical Compact Disc (never stretches album cover onto CD)
+      float dataZone = smoothstep(0.175, 0.188, r) * (1.0 - smoothstep(0.456, 0.468, r));
+      float microTrackA = (sin(r * 920.0) * 0.5 + 0.5) * 0.032 * dataZone;
+      float microTrackB = (sin(r * 1650.0 + 0.7) * 0.5 + 0.5) * 0.018 * dataZone;
+      float dataBoundaryRing = smoothstep(0.004, 0.0, abs(r - 0.460)) * 0.12;
+      float innerStackRing = smoothstep(0.0035, 0.0, abs(r - 0.182)) * 0.14;
+
+      // Subtle rotational metallic micro-glint so spinning reads naturally on bare silver
+      float rotMicroGlint =
+        (0.5 + 0.5 * sin((worldAngle + rotation) * 4.0 + r * 14.0)) *
+        (0.035 + 0.03 * realism) *
+        (1.0 - spinBlur * 0.65);
+
+      float conicalPrism = pow(abs(sin(worldAngle * 2.0 - 0.72 + sin(rotation * 0.5) * 0.06 * realism)), 4.0);
+      float sharpPrismCore = pow(abs(sin(worldAngle * 2.0 - 0.72)), 14.0);
+      vec3 spectrum = 0.52 + 0.48 * cos(prismPhase * 1.15 + r * 12.0 + vec3(0.0, 2.094, 4.188));
+
+      vec3 silverBase = vec3(0.58, 0.61, 0.66) + vec3(microTrackA + microTrackB + rotMicroGlint);
+      silverBase += spectrum * (conicalPrism * (0.28 + 0.14 * realism) + sharpPrismCore * 0.18) * (0.35 + 0.65 * dataZone);
+      silverBase += vec3(0.88, 0.92, 1.0) * (prismSecondary * 0.16 + sharpPrismCore * 0.14);
+      silverBase += rimColor * (0.10 + conicalPrism * 0.14);
+      silverBase += vec3(0.26) * outerEdge + vec3(0.36) * mirrorBand + vec3(dataBoundaryRing + innerStackRing);
+      surfaceColor = silverBase;
     }
 
     vec3 finalRgb = mix(surfaceColor, clampColor, innerClampRing);
