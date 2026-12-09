@@ -272,14 +272,18 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
     if (options.isMobile.value) {
       camera.position.x = 0;
       camera.position.y = BASE_CAMERA_Y - inspectProgress * 0.72;
-      camera.position.z = baseZ - inspectProgress * 0.5;
+      camera.position.z = baseZ - inspectProgress * 0.4;
       camera.lookAt(0, -inspectProgress * 0.78, 0);
     } else {
-      const inspectShiftX = Math.min(1.55, Math.max(1.05, aspect * 0.85));
+      const compactDesktop = aspect < 1.35;
+      const inspectShiftX = compactDesktop
+        ? Math.max(1.42, aspect * 1.35)
+        : Math.min(1.65, Math.max(1.25, aspect * 0.92));
+      const inspectZAdjust = compactDesktop ? 0.45 : -0.55;
       camera.position.x = inspectProgress * inspectShiftX;
       camera.position.y = BASE_CAMERA_Y;
-      camera.position.z = baseZ - inspectProgress * 0.72;
-      camera.lookAt(inspectProgress * (inspectShiftX * 0.88), -0.08, 0);
+      camera.position.z = baseZ + inspectProgress * inspectZAdjust;
+      camera.lookAt(inspectProgress * (inspectShiftX * 0.92), -0.06, 0);
     }
 
     // Gently tint rim light with active album ambient color

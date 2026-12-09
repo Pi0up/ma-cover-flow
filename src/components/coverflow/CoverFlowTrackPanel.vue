@@ -9,7 +9,7 @@
   >
     <aside
       v-if="open && album"
-      class="pointer-events-auto absolute inset-x-3 bottom-20 z-30 flex max-h-[56vh] flex-col overflow-hidden rounded-3xl border border-white/15 bg-zinc-950/78 shadow-2xl shadow-black/70 backdrop-blur-2xl md:inset-x-auto md:top-20 md:right-6 md:bottom-24 md:max-h-none md:w-[420px] lg:w-[460px]"
+      class="pointer-events-auto absolute inset-x-3 bottom-20 z-30 flex max-h-[56vh] flex-col overflow-hidden rounded-3xl border border-white/15 bg-zinc-950/80 shadow-2xl shadow-black/70 backdrop-blur-2xl md:inset-x-auto md:top-20 md:right-6 md:bottom-24 md:max-h-none md:w-[340px] lg:w-[420px] xl:w-[460px]"
       role="dialog"
       :aria-label="album.name"
     >

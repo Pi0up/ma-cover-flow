@@ -3,7 +3,7 @@
     v-if="album"
     :class="
       cn(
-        'pointer-events-none absolute inset-x-0 bottom-28 z-10 flex flex-col items-center px-6 text-center transition-all duration-300 sm:bottom-28',
+        'pointer-events-none absolute inset-x-0 bottom-[7.25rem] z-20 flex flex-col items-center px-6 text-center transition-all duration-300 sm:bottom-[7.5rem]',
         hidden ? 'translate-y-4 opacity-0' : 'translate-y-0 opacity-100',
       )
     "
@@ -16,7 +16,11 @@
       <span v-if="album.year" class="text-zinc-500"> · {{ album.year }}</span>
     </p>
 
-    <div class="pointer-events-auto mt-3.5 flex items-center gap-2">
+    <div
+      :class="
+        cn('mt-3.5 flex items-center gap-2', hidden ? 'pointer-events-none' : 'pointer-events-auto')
+      "
+    >
       <button
         type="button"
         class="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-4 text-xs font-semibold text-zinc-950 shadow-lg shadow-black/40 transition hover:bg-zinc-200 active:scale-95"

@@ -3,8 +3,8 @@
     v-if="total > 1"
     :class="
       cn(
-        'pointer-events-auto relative mx-auto flex w-full max-w-md flex-col items-center px-6 transition-opacity duration-300',
-        hidden ? 'pointer-events-none opacity-0' : 'opacity-100',
+        'pointer-events-none relative mx-auto flex w-full max-w-md flex-col items-center px-6 transition-opacity duration-300',
+        hidden ? 'opacity-0' : 'opacity-100',
       )
     "
   >
@@ -12,7 +12,7 @@
     <div
       :class="
         cn(
-          'pointer-events-none mb-2 rounded-full border border-white/20 bg-zinc-950/90 px-3 py-0.5 text-xs font-semibold tracking-wide text-white shadow-xl backdrop-blur-xl transition-opacity duration-200',
+          'pointer-events-none absolute -top-7 rounded-full border border-white/20 bg-zinc-950/90 px-3 py-0.5 text-xs font-semibold tracking-wide text-white shadow-xl backdrop-blur-xl transition-opacity duration-200',
           isScrubbing ? 'opacity-100' : 'opacity-0',
         )
       "
@@ -22,7 +22,12 @@
 
     <div
       ref="trackEl"
-      class="group relative flex h-6 w-full cursor-pointer items-center touch-none select-none"
+      :class="
+        cn(
+          'group relative flex h-6 w-full cursor-pointer items-center touch-none select-none',
+          hidden ? 'pointer-events-none' : 'pointer-events-auto',
+        )
+      "
       role="slider"
       tabindex="0"
       :aria-label="t('coverflow.scrubber.aria_label')"
