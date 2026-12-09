@@ -538,7 +538,7 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
     }
 
     // Smoothly blend rim sheen color with active album ambient color, respecting user ambient & standby settings
-    const blendRate = options.reducedMotion.value ? 1 : Math.min(1, dtSeconds * 3.5);
+    const blendRate = options.reducedMotion.value ? 1 : 1 - Math.exp(-1.8 * dtSeconds);
     currentLightRgb = lerpRgb(currentLightRgb, options.ambientColor.value, blendRate);
     const activeGlowScale = settings.ambientGlowEnabled ? settings.ambientGlowIntensity / 100 : 0;
     const standbyGlowScale = settings.standbyAmbientOpacity / 100;

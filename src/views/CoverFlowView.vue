@@ -12,7 +12,7 @@
   >
     <!-- Dynamic cinema ambient glow extracted from active album cover (respects settings + standby dim) -->
     <div
-      class="pointer-events-none absolute inset-0 transition-all duration-1000 ease-out"
+      class="pointer-events-none absolute inset-0 transition-opacity duration-1000 ease-out"
       :style="effectiveAmbientStyle"
     />
 
@@ -191,7 +191,7 @@ const activeAlbum = computed<Album | undefined>(
   () => library.albums.value[physics.activeIndex.value],
 );
 
-const ambient = useCoverFlowAmbient(activeAlbum);
+const ambient = useCoverFlowAmbient(activeAlbum, reducedMotion);
 const ambientBackdropStyle = ambient.ambientBackdropStyle;
 
 const follow = useFollowPlayback({
