@@ -1,6 +1,6 @@
 name: "Music Assistant Cover Flow"
 description: "Immersive WebGL 3D Cover Flow album browser for Music Assistant with spinning Vinyl/CD disc and Ambient Standby mode"
-version: "0.9.1"
+version: "0.10.0"
 slug: "ma_cover_flow"
 url: "https://github.com/Pi0up/ma-cover-flow"
 image: "ghcr.io/pi0up/ma-cover-flow"

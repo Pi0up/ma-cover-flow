@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.0
+
+- Added Fullscreen mode toggle button in the top HUD and keyboard shortcut (`F`) with graceful fallback feedback.
+
 ## 0.9.1
 
 - Improved CD fallback rendering when no `DISCART` image exists: renders a pure metallic silver optical Compact Disc with rainbow diffraction iridescence instead of stretching the album cover onto the spinning disc.

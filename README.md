@@ -63,6 +63,7 @@ Open `http://localhost:3000`:
 | `Escape` | Close tracklist panel or search |
 | `/` | Focus album search |
 | `S` | Toggle Ambient Standby Mode |
+| `F` | Toggle Fullscreen Mode |
 
 ## Development & Quality Checks
 
