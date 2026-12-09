@@ -335,58 +335,54 @@ const DEMO_SEEDS: DemoAlbumSeed[] = [
   },
 ];
 
-function escapeXml(input: string): string {
-  return input
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
-
 function buildMotifSvg(seed: DemoAlbumSeed): string {
-  const [, mid, accent] = seed.palette;
+  const [dark, mid, accent] = seed.palette;
   switch (seed.motif) {
     case "vinyl":
       return `
-        <circle cx="256" cy="236" r="142" fill="rgba(0,0,0,0.42)" stroke="${accent}" stroke-opacity="0.4" stroke-width="2"/>
-        <circle cx="256" cy="236" r="112" fill="none" stroke="${accent}" stroke-opacity="0.22" stroke-width="1.5"/>
-        <circle cx="256" cy="236" r="82" fill="none" stroke="${accent}" stroke-opacity="0.22" stroke-width="1.5"/>
-        <circle cx="256" cy="236" r="46" fill="${mid}" />
-        <circle cx="256" cy="236" r="12" fill="#050608" />
+        <circle cx="256" cy="256" r="186" fill="rgba(0,0,0,0.44)" stroke="${accent}" stroke-opacity="0.42" stroke-width="2.5"/>
+        <circle cx="256" cy="256" r="150" fill="none" stroke="${accent}" stroke-opacity="0.22" stroke-width="1.5"/>
+        <circle cx="256" cy="256" r="114" fill="none" stroke="${accent}" stroke-opacity="0.24" stroke-width="1.5"/>
+        <circle cx="256" cy="256" r="64" fill="url(#accentGrad)" />
+        <circle cx="256" cy="256" r="16" fill="${dark}" />
       `;
     case "horizon":
       return `
-        <circle cx="256" cy="210" r="96" fill="url(#accentGrad)" opacity="0.92"/>
-        <rect x="0" y="252" width="512" height="260" fill="rgba(5,6,8,0.52)"/>
-        <line x1="48" y1="268" x2="464" y2="268" stroke="${accent}" stroke-opacity="0.55" stroke-width="2"/>
-        <line x1="92" y1="292" x2="420" y2="292" stroke="${accent}" stroke-opacity="0.32" stroke-width="2"/>
-        <line x1="142" y1="316" x2="370" y2="316" stroke="${accent}" stroke-opacity="0.18" stroke-width="2"/>
+        <circle cx="256" cy="230" r="118" fill="url(#accentGrad)" opacity="0.94"/>
+        <rect x="0" y="286" width="512" height="226" fill="rgba(5,6,8,0.56)"/>
+        <line x1="42" y1="312" x2="470" y2="312" stroke="${accent}" stroke-opacity="0.62" stroke-width="3"/>
+        <line x1="88" y1="346" x2="424" y2="346" stroke="${accent}" stroke-opacity="0.38" stroke-width="2.5"/>
+        <line x1="138" y1="380" x2="374" y2="380" stroke="${accent}" stroke-opacity="0.22" stroke-width="2"/>
+        <line x1="184" y1="414" x2="328" y2="414" stroke="${accent}" stroke-opacity="0.14" stroke-width="1.5"/>
       `;
     case "prism":
       return `
-        <polygon points="256,74 410,336 102,336" fill="none" stroke="${accent}" stroke-width="3" stroke-opacity="0.82"/>
-        <polygon points="256,118 370,312 142,312" fill="${mid}" fill-opacity="0.34"/>
-        <line x1="44" y1="226" x2="210" y2="226" stroke="#ffffff" stroke-opacity="0.65" stroke-width="2.5"/>
-        <line x1="302" y1="226" x2="468" y2="188" stroke="${accent}" stroke-opacity="0.85" stroke-width="3"/>
-        <line x1="302" y1="226" x2="468" y2="262" stroke="${mid}" stroke-opacity="0.7" stroke-width="3"/>
+        <polygon points="256,82 436,396 76,396" fill="none" stroke="${accent}" stroke-width="3.5" stroke-opacity="0.86"/>
+        <polygon points="256,136 392,368 120,368" fill="${mid}" fill-opacity="0.38"/>
+        <line x1="28" y1="262" x2="196" y2="262" stroke="#ffffff" stroke-opacity="0.7" stroke-width="3"/>
+        <line x1="316" y1="262" x2="484" y2="210" stroke="${accent}" stroke-opacity="0.9" stroke-width="3.5"/>
+        <line x1="316" y1="262" x2="484" y2="306" stroke="${mid}" stroke-opacity="0.75" stroke-width="3.5"/>
       `;
     case "grid":
       return `
-        <rect x="86" y="72" width="150" height="150" rx="12" fill="${mid}" fill-opacity="0.55"/>
-        <rect x="276" y="72" width="150" height="150" rx="12" fill="${accent}" fill-opacity="0.28"/>
-        <rect x="86" y="246" width="150" height="106" rx="12" fill="${accent}" fill-opacity="0.18"/>
-        <rect x="276" y="246" width="150" height="106" rx="12" fill="rgba(255,255,255,0.12)"/>
+        <rect x="74" y="74" width="168" height="168" rx="18" fill="${mid}" fill-opacity="0.58"/>
+        <rect x="270" y="74" width="168" height="168" rx="18" fill="${accent}" fill-opacity="0.34"/>
+        <rect x="74" y="270" width="168" height="168" rx="18" fill="${accent}" fill-opacity="0.22"/>
+        <rect x="270" y="270" width="168" height="168" rx="18" fill="rgba(255,255,255,0.14)"/>
+        <circle cx="354" cy="158" r="42" fill="${dark}" fill-opacity="0.35"/>
       `;
     case "eclipse":
       return `
-        <circle cx="256" cy="222" r="122" fill="url(#accentGrad)" opacity="0.95"/>
-        <circle cx="288" cy="204" r="112" fill="${seed.palette[0]}" opacity="0.92"/>
+        <circle cx="256" cy="256" r="154" fill="url(#accentGrad)" opacity="0.96"/>
+        <circle cx="298" cy="236" r="140" fill="${dark}" opacity="0.94"/>
+        <circle cx="256" cy="256" r="186" fill="none" stroke="${accent}" stroke-opacity="0.2" stroke-width="1.5"/>
       `;
     case "wave":
       return `
-        <path d="M0 240 Q 128 150 256 240 T 512 240 L 512 512 L 0 512 Z" fill="${mid}" fill-opacity="0.38"/>
-        <path d="M0 278 Q 128 195 256 278 T 512 278 L 512 512 L 0 512 Z" fill="${accent}" fill-opacity="0.24"/>
-        <path d="M0 210 Q 128 120 256 210 T 512 210" fill="none" stroke="${accent}" stroke-width="2.5" stroke-opacity="0.7"/>
+        <path d="M0 248 Q 128 136 256 248 T 512 248 L 512 512 L 0 512 Z" fill="${mid}" fill-opacity="0.44"/>
+        <path d="M0 304 Q 128 200 256 304 T 512 304 L 512 512 L 0 512 Z" fill="${accent}" fill-opacity="0.28"/>
+        <path d="M0 364 Q 128 278 256 364 T 512 364 L 512 512 L 0 512 Z" fill="${dark}" fill-opacity="0.42"/>
+        <path d="M0 206 Q 128 98 256 206 T 512 206" fill="none" stroke="${accent}" stroke-width="3" stroke-opacity="0.78"/>
       `;
   }
 }
@@ -397,19 +393,16 @@ export function createDemoArtworkDataUrl(seed: DemoAlbumSeed): string {
     <defs>
       <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
         <stop offset="0%" stop-color="${dark}"/>
-        <stop offset="58%" stop-color="${mid}"/>
+        <stop offset="56%" stop-color="${mid}"/>
         <stop offset="100%" stop-color="${dark}"/>
       </linearGradient>
-      <radialGradient id="accentGrad" cx="45%" cy="40%" r="65%">
+      <radialGradient id="accentGrad" cx="42%" cy="38%" r="68%">
         <stop offset="0%" stop-color="${accent}"/>
         <stop offset="100%" stop-color="${mid}"/>
       </radialGradient>
     </defs>
     <rect width="512" height="512" fill="url(#bg)"/>
     ${buildMotifSvg(seed)}
-    <rect x="0" y="366" width="512" height="146" fill="rgba(5,6,8,0.52)"/>
-    <text x="34" y="424" fill="#ffffff" font-family="Inter, -apple-system, sans-serif" font-size="30" font-weight="700" letter-spacing="-0.5">${escapeXml(seed.name)}</text>
-    <text x="34" y="462" fill="rgba(255,255,255,0.78)" font-family="Inter, -apple-system, sans-serif" font-size="20" font-weight="500">${escapeXml(seed.artist)} · ${seed.year}</text>
   </svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }

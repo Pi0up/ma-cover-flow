@@ -4,7 +4,10 @@ export interface CoverTransform {
   z: number;
   rotationY: number;
   scale: number;
-  opacity: number;
+  /** Luminance multiplier (0..1). Covers stay fully opaque; depth/inspect dims brightness instead of opacity. */
+  brightness: number;
+  /** Optical blur factor (0..1) applied in the WebGL fragment shader. */
+  blur: number;
   reflectionOpacity: number;
   visible: boolean;
 }
@@ -49,7 +52,8 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
 
 /**
  * Pure 3D spatial calculation for a cover at signed offset `delta = index - scrollPos`.
- * `inspectProgress` (0..1) gently recedes neighboring covers while keeping the active cover prominent.
+ * Covers always remain opaque; receding covers use optical blur and brightness dimming.
+ * `inspectProgress` (0..1) recedes, dims, and blurs neighboring covers while keeping the active cover sharp.
  */
 export function computeCoverTransform(
   delta: number,
@@ -67,7 +71,8 @@ export function computeCoverTransform(
       z: config.sideDepth,
       rotationY: -sign * config.sideAngleRad,
       scale: config.sideScale,
-      opacity: 0,
+      brightness: 0,
+      blur: 1,
       reflectionOpacity: 0,
       visible: false,
     };
@@ -78,8 +83,8 @@ export function computeCoverTransform(
   const extraSteps = Math.max(0, absDelta - 1);
 
   const inspectClamped = clamp(inspectProgress, 0, 1);
-  const inspectSpreadBoost = inspectClamped * sideFactor * 0.45;
-  const inspectDepthPush = inspectClamped * sideFactor * -0.9;
+  const inspectSpreadBoost = inspectClamped * sideFactor * 0.48;
+  const inspectDepthPush = inspectClamped * sideFactor * -0.95;
 
   const x =
     sign *
@@ -92,10 +97,19 @@ export function computeCoverTransform(
   const rotationY = -sign * config.sideAngleRad * sideFactor;
   const scale = config.centerScale * (1 - sideFactor) + config.sideScale * sideFactor;
 
-  const edgeFade = 1 - smoothstep(config.visibleRadius - 1.5, maxVisible, absDelta);
-  const inspectDim = 1 - inspectClamped * sideFactor * 0.58;
-  const opacity = clamp(edgeFade * inspectDim, 0, 1);
-  const reflectionOpacity = clamp(opacity * (0.48 - sideFactor * 0.14), 0, 1);
+  // Luminance falloff along depth + stronger dimming when inspecting an album
+  const depthFalloff = 1 - smoothstep(0.6, maxVisible, absDelta) * 0.88;
+  const sideRestDim = 1 - sideFactor * 0.16;
+  const inspectDim = 1 - inspectClamped * sideFactor * 0.62;
+  const brightness = clamp(depthFalloff * sideRestDim * inspectDim, 0.04, 1);
+
+  // Subtle depth-of-field blur on far covers + pronounced optical blur on neighbors during inspect
+  const distanceBlur = smoothstep(1.2, maxVisible, absDelta) * 0.42;
+  const inspectBlur = inspectClamped * sideFactor * 0.78;
+  const blur = clamp(distanceBlur + inspectBlur, 0, 1);
+
+  const edgeFade = 1 - smoothstep(config.visibleRadius - 1.2, maxVisible, absDelta);
+  const reflectionOpacity = clamp(edgeFade * brightness * (0.48 - sideFactor * 0.12), 0, 1);
 
   return {
     x,
@@ -103,9 +117,10 @@ export function computeCoverTransform(
     z,
     rotationY,
     scale,
-    opacity,
+    brightness,
+    blur,
     reflectionOpacity,
-    visible: opacity > 0.01,
+    visible: edgeFade > 0.01,
   };
 }
 

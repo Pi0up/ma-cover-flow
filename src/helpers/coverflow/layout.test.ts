@@ -6,13 +6,14 @@ import {
 } from "@/helpers/coverflow/layout";
 
 describe("coverflow layout helper", () => {
-  it("places the centered cover facing forward with full opacity", () => {
+  it("places the centered cover facing forward at full brightness and zero blur", () => {
     const center = computeCoverTransform(0);
     expect(center.x).toBe(0);
     expect(center.rotationY).toBeCloseTo(0);
     expect(center.z).toBeCloseTo(DEFAULT_LAYOUT_CONFIG.centerZ);
     expect(center.scale).toBeCloseTo(DEFAULT_LAYOUT_CONFIG.centerScale);
-    expect(center.opacity).toBe(1);
+    expect(center.brightness).toBe(1);
+    expect(center.blur).toBe(0);
     expect(center.visible).toBe(true);
   });
 
@@ -30,16 +31,18 @@ describe("coverflow layout helper", () => {
   it("hides covers outside the visible radius", () => {
     const far = computeCoverTransform(DEFAULT_LAYOUT_CONFIG.visibleRadius + 3);
     expect(far.visible).toBe(false);
-    expect(far.opacity).toBe(0);
+    expect(far.brightness).toBe(0);
   });
 
-  it("dims and pushes back neighboring covers during inspect mode while keeping center crisp", () => {
+  it("dims brightness and applies optical blur to neighbors during inspect mode while keeping center sharp", () => {
     const centerInspect = computeCoverTransform(0, 1);
     const sideNormal = computeCoverTransform(2, 0);
     const sideInspect = computeCoverTransform(2, 1);
 
-    expect(centerInspect.opacity).toBe(1);
-    expect(sideInspect.opacity).toBeLessThan(sideNormal.opacity);
+    expect(centerInspect.brightness).toBe(1);
+    expect(centerInspect.blur).toBe(0);
+    expect(sideInspect.brightness).toBeLessThan(sideNormal.brightness);
+    expect(sideInspect.blur).toBeGreaterThan(sideNormal.blur);
     expect(sideInspect.z).toBeLessThan(sideNormal.z);
   });
 

@@ -17,7 +17,7 @@ import type { Album } from "@/plugins/api/interfaces";
 
 interface CoverSlot {
   group: THREE.Group;
-  coverMesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>;
+  coverMesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   reflectionMesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   albumIndex: number;
   albumUri: string;
@@ -49,7 +49,7 @@ const CAMERA_FOV = 40;
 const BASE_CAMERA_Z = 6.2;
 const BASE_CAMERA_Y = 0.15;
 
-const REFLECTION_VERTEX_SHADER = `
+const SHARED_VERTEX_SHADER = `
   varying vec2 vUv;
   void main() {
     vUv = uv;
@@ -57,18 +57,84 @@ const REFLECTION_VERTEX_SHADER = `
   }
 `;
 
+/**
+ * Opaque album sleeve shader with real optical multi-tap blur and luminance dimming.
+ * Covers never become see-through: receding covers dim smoothly into shadow and soften out of focus.
+ */
+const COVER_FRAGMENT_SHADER = `
+  uniform sampler2D uMap;
+  uniform float uBrightness;
+  uniform float uBlur;
+  uniform vec3 uRimColor;
+  varying vec2 vUv;
+
+  vec4 sampleBlurred(sampler2D tex, vec2 uv, float blurAmount) {
+    if (blurAmount < 0.004) {
+      return texture2D(tex, uv);
+    }
+
+    float r1 = blurAmount * 0.018;
+    float r2 = blurAmount * 0.036;
+    float diag = r1 * 0.7071;
+    float diag2 = r2 * 0.7071;
+
+    vec4 acc = texture2D(tex, uv) * 0.20;
+    acc += texture2D(tex, clamp(uv + vec2(r1, 0.0), 0.002, 0.998)) * 0.10;
+    acc += texture2D(tex, clamp(uv + vec2(-r1, 0.0), 0.002, 0.998)) * 0.10;
+    acc += texture2D(tex, clamp(uv + vec2(0.0, r1), 0.002, 0.998)) * 0.10;
+    acc += texture2D(tex, clamp(uv + vec2(0.0, -r1), 0.002, 0.998)) * 0.10;
+
+    acc += texture2D(tex, clamp(uv + vec2(diag, diag), 0.002, 0.998)) * 0.06;
+    acc += texture2D(tex, clamp(uv + vec2(-diag, diag), 0.002, 0.998)) * 0.06;
+    acc += texture2D(tex, clamp(uv + vec2(diag, -diag), 0.002, 0.998)) * 0.06;
+    acc += texture2D(tex, clamp(uv + vec2(-diag, -diag), 0.002, 0.998)) * 0.06;
+
+    acc += texture2D(tex, clamp(uv + vec2(diag2, diag2), 0.002, 0.998)) * 0.04;
+    acc += texture2D(tex, clamp(uv + vec2(-diag2, diag2), 0.002, 0.998)) * 0.04;
+    acc += texture2D(tex, clamp(uv + vec2(diag2, -diag2), 0.002, 0.998)) * 0.04;
+    acc += texture2D(tex, clamp(uv + vec2(-diag2, -diag2), 0.002, 0.998)) * 0.04;
+    return acc;
+  }
+
+  void main() {
+    vec4 tex = sampleBlurred(uMap, vUv, uBlur);
+
+    // Subtle cinema sheen & ambient rim highlight along the top edge
+    float topSheen = smoothstep(0.62, 1.0, vUv.y) * 0.045 * uBrightness;
+    vec3 color = tex.rgb * uBrightness + uRimColor * topSheen;
+
+    // Crisp hairline sleeve edge highlight
+    float edgeDist = min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y));
+    float border = (1.0 - smoothstep(0.0, 0.008, edgeDist)) * 0.08 * uBrightness;
+    color += vec3(border);
+
+    gl_FragColor = vec4(color, 1.0);
+  }
+`;
+
 const REFLECTION_FRAGMENT_SHADER = `
   uniform sampler2D uMap;
   uniform float uOpacity;
+  uniform float uBlur;
   varying vec2 vUv;
+
+  vec4 sampleSoft(sampler2D tex, vec2 uv, float blurAmount) {
+    float r = 0.008 + blurAmount * 0.026;
+    vec4 acc = texture2D(tex, uv) * 0.36;
+    acc += texture2D(tex, clamp(uv + vec2(r, 0.0), 0.002, 0.998)) * 0.16;
+    acc += texture2D(tex, clamp(uv + vec2(-r, 0.0), 0.002, 0.998)) * 0.16;
+    acc += texture2D(tex, clamp(uv + vec2(0.0, r), 0.002, 0.998)) * 0.16;
+    acc += texture2D(tex, clamp(uv + vec2(0.0, -r), 0.002, 0.998)) * 0.16;
+    return acc;
+  }
 
   void main() {
     // Flip vertically and sample bottom portion of the album cover
     vec2 sampleUv = vec2(vUv.x, 1.0 - (1.0 - vUv.y) * 0.64);
-    vec4 tex = texture2D(uMap, sampleUv);
+    vec4 tex = sampleSoft(uMap, sampleUv, uBlur);
 
     // Smooth cinema floor fade (strongest near cover bottom edge, fading softly to 0)
-    float fade = pow(clamp(vUv.y, 0.0, 1.0), 2.15);
+    float fade = pow(clamp(vUv.y, 0.0, 1.0), 1.95);
     float alpha = fade * uOpacity * tex.a;
     gl_FragColor = vec4(tex.rgb * 0.85, alpha);
   }
@@ -99,7 +165,6 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
   let renderer: THREE.WebGLRenderer | null = null;
   let scene: THREE.Scene | null = null;
   let camera: THREE.PerspectiveCamera | null = null;
-  let rimLight: THREE.PointLight | null = null;
   let resizeObserver: ResizeObserver | null = null;
   let rafId: number | null = null;
   let lastFrameTime = 0;
@@ -113,6 +178,7 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
   const inflightLoads = new Set<string>();
   const raycaster = new THREE.Raycaster();
   const pointerNdc = new THREE.Vector2();
+  const sharedRimColor = new THREE.Color(0x3b82f6);
 
   let inspectProgress = 0;
   let currentLightRgb: RgbColor = { ...DEFAULT_AMBIENT_COLOR };
@@ -147,8 +213,7 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
   function applyTextureToMatchingSlots(albumUri: string, texture: THREE.Texture): void {
     for (const slot of slots) {
       if (slot.albumUri === albumUri) {
-        slot.coverMesh.material.map = texture;
-        slot.coverMesh.material.needsUpdate = true;
+        slot.coverMesh.material.uniforms.uMap.value = texture;
         slot.reflectionMesh.material.uniforms.uMap.value = texture;
       }
     }
@@ -211,12 +276,17 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
       const group = new THREE.Group();
       group.visible = false;
 
-      const coverMaterial = new THREE.MeshStandardMaterial({
-        map: placeholderTexture,
-        roughness: 0.38,
-        metalness: 0.04,
-        transparent: true,
-        opacity: 1,
+      const coverMaterial = new THREE.ShaderMaterial({
+        uniforms: {
+          uMap: { value: placeholderTexture },
+          uBrightness: { value: 1 },
+          uBlur: { value: 0 },
+          uRimColor: { value: sharedRimColor },
+        },
+        vertexShader: SHARED_VERTEX_SHADER,
+        fragmentShader: COVER_FRAGMENT_SHADER,
+        transparent: false,
+        depthWrite: true,
       });
 
       const coverMesh = new THREE.Mesh(coverGeometry, coverMaterial);
@@ -226,8 +296,9 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
         uniforms: {
           uMap: { value: placeholderTexture },
           uOpacity: { value: 0.42 },
+          uBlur: { value: 0 },
         },
-        vertexShader: REFLECTION_VERTEX_SHADER,
+        vertexShader: SHARED_VERTEX_SHADER,
         fragmentShader: REFLECTION_FRAGMENT_SHADER,
         transparent: true,
         depthWrite: false,
@@ -286,16 +357,14 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
       camera.lookAt(inspectProgress * (inspectShiftX * 0.92), -0.06, 0);
     }
 
-    // Gently tint rim light with active album ambient color
-    if (rimLight) {
-      const blendRate = options.reducedMotion.value ? 1 : Math.min(1, dtSeconds * 3.5);
-      currentLightRgb = lerpRgb(currentLightRgb, options.ambientColor.value, blendRate);
-      rimLight.color.setRGB(
-        currentLightRgb.r / 255,
-        currentLightRgb.g / 255,
-        currentLightRgb.b / 255,
-      );
-    }
+    // Smoothly blend rim sheen color with active album ambient color
+    const blendRate = options.reducedMotion.value ? 1 : Math.min(1, dtSeconds * 3.5);
+    currentLightRgb = lerpRgb(currentLightRgb, options.ambientColor.value, blendRate);
+    sharedRimColor.setRGB(
+      currentLightRgb.r / 255,
+      currentLightRgb.g / 255,
+      currentLightRgb.b / 255,
+    );
 
     const list = options.albums.value;
     const scrollPos = options.scrollPosition.value;
@@ -311,8 +380,7 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
       if (slot.albumUri !== album.uri) {
         slot.albumUri = album.uri;
         const texture = requestCoverTexture(album);
-        slot.coverMesh.material.map = texture;
-        slot.coverMesh.material.needsUpdate = true;
+        slot.coverMesh.material.uniforms.uMap.value = texture;
         slot.reflectionMesh.material.uniforms.uMap.value = texture;
       }
 
@@ -321,8 +389,10 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
       slot.group.rotation.set(0, transform.rotationY, 0);
       slot.group.scale.setScalar(transform.scale);
 
-      slot.coverMesh.material.opacity = transform.opacity;
+      slot.coverMesh.material.uniforms.uBrightness.value = transform.brightness;
+      slot.coverMesh.material.uniforms.uBlur.value = transform.blur;
       slot.reflectionMesh.material.uniforms.uOpacity.value = transform.reflectionOpacity;
+      slot.reflectionMesh.material.uniforms.uBlur.value = transform.blur;
       slot.coverMesh.userData.albumIndex = idx;
     }
 
@@ -374,8 +444,6 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
 
     webglAvailable.value = true;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.06;
     renderer.domElement.className = "block h-full w-full touch-none select-none";
     renderer.domElement.addEventListener("webglcontextlost", handleContextLost, false);
     renderer.domElement.addEventListener("webglcontextrestored", handleContextRestored, false);
@@ -384,17 +452,6 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
     scene = new THREE.Scene();
     camera = new THREE.PerspectiveCamera(CAMERA_FOV, 16 / 9, 0.1, 40);
     camera.position.set(0, BASE_CAMERA_Y, BASE_CAMERA_Z);
-
-    const ambientLight = new THREE.AmbientLight(0xffffff, 1.55);
-    scene.add(ambientLight);
-
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.25);
-    keyLight.position.set(0.4, 3.2, 5.5);
-    scene.add(keyLight);
-
-    rimLight = new THREE.PointLight(0x3b82f6, 3.2, 14, 1.6);
-    rimLight.position.set(0, 1.6, 2.4);
-    scene.add(rimLight);
 
     coverGeometry = new THREE.PlaneGeometry(COVER_SIZE, COVER_SIZE);
     reflectionGeometry = new THREE.PlaneGeometry(COVER_SIZE, REFLECTION_HEIGHT);
@@ -466,7 +523,6 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
 
     scene = null;
     camera = null;
-    rimLight = null;
     containerEl = null;
   }
 
