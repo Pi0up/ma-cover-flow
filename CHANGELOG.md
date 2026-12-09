@@ -5,6 +5,13 @@ All notable changes to `ma-cover-flow` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-09
+
+### Added
+- **Discreet audiophile track progress hairline** integrated along the bottom inner edge of the floating Now Playing pill (`2px`, non-interactive `role="progressbar"`, no scrub thumb), paired with a subtle `elapsed / duration` readout next to the artist name.
+- Pure real-time track progress helper (`src/helpers/coverflow/progress.ts`) synced with Music Assistant's `elapsed_time` and `elapsed_time_last_updated` (working seamlessly in both live server and Demo modes).
+- Unit and component tests for `progress.ts` and `CoverFlowNowPlayingPill.vue` (27 passing tests total).
+
 ## [0.4.0] - 2026-12-09
 
 ### Added
