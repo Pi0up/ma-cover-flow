@@ -92,7 +92,7 @@
           {{ t("coverflow.panel.tracks_empty") }}
         </p>
 
-        <ol v-else class="space-y-0.5">
+        <ol v-else class="m-0 list-none space-y-0.5 p-0">
           <li v-for="(track, index) in tracks" :key="track.uri">
             <div
               v-if="shouldShowDiscHeader(index)"

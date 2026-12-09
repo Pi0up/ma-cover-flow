@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.15
+
+- Fixed stray tiny white dots at the start of tracklist rows caused by browser default `<ol>` `::marker` numbers/periods when Tailwind Preflight is disabled (`m-0 list-none p-0` in `CoverFlowTrackPanel.vue`).
+
 ## 0.10.14
 
 - Enabled **Realistic** disc rotation mode by default (`discSpinStyle = "realistic"`).
