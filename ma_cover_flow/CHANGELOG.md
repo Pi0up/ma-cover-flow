@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.3
+
+- Fixed the floor reflection shader on both album covers and spinning discs to apply a true vertical mirror flip, progressive frosted-floor blur, lower luminance, and shadowless alpha blending with zero drop shadow or dark seam.
+
 ## 0.10.2
 
 - Kept the playing Vinyl / CD disc out and spinning beside the album cover while the side tracklist panel is open (with clean panel clearance).

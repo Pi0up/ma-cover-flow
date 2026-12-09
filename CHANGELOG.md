@@ -5,6 +5,13 @@ All notable changes to `ma-cover-flow` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.3] - 2026-12-09
+
+### Fixed
+- Fixed vertical UV inversion in both cover and disc floor reflection shaders (`REFLECTION_FRAGMENT_SHADER` in `useCoverFlowScene.ts`, `DISC_REFLECTION_FRAGMENT_SHADER` in `discShaders.ts`) so floor reflections render as a true geometric vertical mirror starting directly from the sleeve's bottom edge.
+- Added progressive multi-tap frosted-floor blur (`13`-tap Gaussian on cover reflections, `5`-tap premultiplied blur on disc reflections) and lowered reflection luminance (`0.48` with a softer `2.25` fade curve) so reflections remain subtle and unobtrusive.
+- Eliminated dark drop-shadow artifacts under covers and discs by removing `REFLECTION_GAP` and `contactShadow` and weighting reflection alpha by reflected light energy (`shadowlessMask`) so dark cover regions never darken the ambient backdrop.
+
 ## [0.10.2] - 2026-12-09
 
 ### Fixed
