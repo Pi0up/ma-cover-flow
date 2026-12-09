@@ -5,6 +5,11 @@ All notable changes to `ma-cover-flow` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.1] - 2026-12-09
+
+### Changed
+- Removed album cover silkscreen fallback from CD mode when no `DISCART` image exists (`src/helpers/coverflow/discShaders.ts`), rendering a pure metallic silver optical Compact Disc with micro-etched data rings, conical rainbow prism diffraction, and ambient rim tinting instead.
+
 ## [0.9.0] - 2026-12-09
 
 ### Added

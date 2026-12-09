@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.1
+
+- Improved CD fallback rendering when no `DISCART` image exists: renders a pure metallic silver optical Compact Disc with rainbow diffraction iridescence instead of stretching the album cover onto the spinning disc.
+
 ## 0.9.0
 
 - First Home Assistant Add-on release with native **Ingress** support, sidebar panel (`Cover Flow`), and built-in Nginx reverse proxy for `/ws` and `/imageproxy` (zero CORS issues on WebGL textures).
