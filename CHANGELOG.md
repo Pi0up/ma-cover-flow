@@ -5,6 +5,13 @@ All notable changes to `ma-cover-flow` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.6] - 2026-12-09
+
+### Fixed
+- Replaced abrupt CSS `radial-gradient` color jumps with silky frame-interpolated exponential RGB damping (`useCoverFlowAmbient.ts`, `AMBIENT_COLOR_BLEND_SPEED = 1.8`), synchronized with WebGL rim light damping (`useCoverFlowScene.ts`).
+- Preserved the current ambient tone while an incoming album cover finishes loading so scrolling never flashes the default blue fallback between albums.
+- Added unit tests for smooth ambient color interpolation and reduced-motion behavior in `src/composables/coverflow/useCoverFlowAmbient.test.ts` (42 passing tests total).
+
 ## [0.10.5] - 2026-12-09
 
 ### Changed

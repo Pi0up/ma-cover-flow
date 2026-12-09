@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.6
+
+- Replaced abrupt CSS `radial-gradient` swaps with smooth frame-interpolated exponential RGB crossfades (`useCoverFlowAmbient.ts`), holding the active ambient color while incoming album covers load so the cinema backdrop glides organically between colors without snapping or flashing.
+
 ## 0.10.5
 
 - Added a subtle floating gap (`REFLECTION_GAP = 0.055`) between album covers / spinning discs and their mirrored floor reflection so covers gently hover above the reflective stage.
