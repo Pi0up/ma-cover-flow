@@ -5,6 +5,11 @@ All notable changes to `ma-cover-flow` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.16] - 2026-12-09
+
+### Fixed
+- Explicitly switched tracklist `<li>` items to `display: block` (`block list-none`) with scoped `::marker { content: none; display: none }` rules in `CoverFlowTrackPanel.vue` so the browser never generates a `li::marker` pseudo-element.
+
 ## [0.10.15] - 2026-12-09
 
 ### Fixed

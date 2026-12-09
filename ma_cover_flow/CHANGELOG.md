@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.16
+
+- Eliminated browser-generated `li::marker` pseudo-elements in the tracklist by forcing `display: block` and scoped `list-style: none` / `::marker { content: none; display: none }` on `CoverFlowTrackPanel.vue` list items.
+
 ## 0.10.15
 
 - Fixed stray tiny white dots at the start of tracklist rows caused by browser default `<ol>` `::marker` numbers/periods when Tailwind Preflight is disabled (`m-0 list-none p-0` in `CoverFlowTrackPanel.vue`).

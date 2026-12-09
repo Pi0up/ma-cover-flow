@@ -92,8 +92,8 @@
           {{ t("coverflow.panel.tracks_empty") }}
         </p>
 
-        <ol v-else class="m-0 list-none space-y-0.5 p-0">
-          <li v-for="(track, index) in tracks" :key="track.uri">
+        <ol v-else class="coverflow-tracklist m-0 list-none space-y-0.5 p-0">
+          <li v-for="(track, index) in tracks" :key="track.uri" class="m-0 block list-none p-0">
             <div
               v-if="shouldShowDiscHeader(index)"
               class="px-3 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-500"
@@ -181,3 +181,21 @@ function shouldShowDiscHeader(index: number): boolean {
   return props.tracks[index].disc_number !== props.tracks[index - 1].disc_number;
 }
 </script>
+
+<style scoped>
+.coverflow-tracklist,
+.coverflow-tracklist li {
+  margin: 0;
+  padding: 0;
+  list-style: none !important;
+}
+
+.coverflow-tracklist li {
+  display: block !important;
+}
+
+.coverflow-tracklist li::marker {
+  content: none !important;
+  display: none !important;
+}
+</style>
