@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.4
+
+- Rebalanced floor reflection luminance (`0.72`), vertical fade (`pow(..., 1.65)`), and dark-tone mask (`smoothstep(0.015, 0.12, ...)`) so reflections read clearly across the full 0–100% intensity slider while remaining softly blurred, dimmer than the cover, and free of drop shadows.
+
 ## 0.10.3
 
 - Fixed the floor reflection shader on both album covers and spinning discs to apply a true vertical mirror flip, progressive frosted-floor blur, lower luminance, and shadowless alpha blending with zero drop shadow or dark seam.
