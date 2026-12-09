@@ -504,6 +504,7 @@ export function createDemoPlayers(): {
       PlayerFeature.ENQUEUE,
     ],
     elapsed_time: 42,
+    elapsed_time_last_updated: Date.now() / 1000,
     current_media: {
       uri: firstTrack.uri,
       media_type: MediaType.TRACK,

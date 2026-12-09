@@ -58,7 +58,8 @@
       "volume": "Volume",
       "mute": "Toggle mute",
       "idle": "Ready to play",
-      "switched": "Active player switched to {name}"
+      "switched": "Active player switched to {name}",
+      "progress_label": "Track playback progress"
     },
     "toasts": {
       "playing_album": "Playing \"{name}\"",

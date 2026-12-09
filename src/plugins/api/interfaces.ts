@@ -158,6 +158,7 @@ export interface Player {
   enabled: boolean;
   supported_features: PlayerFeature[];
   elapsed_time: number | null;
+  elapsed_time_last_updated?: number | null;
   current_media: PlayerMedia | null;
   playback_state: PlaybackState;
   powered: boolean | null;

@@ -58,7 +58,8 @@
       "volume": "Volume",
       "mute": "Couper le son",
       "idle": "Prêt à lire",
-      "switched": "Lecteur actif : {name}"
+      "switched": "Lecteur actif : {name}",
+      "progress_label": "Avancement de la piste en lecture"
     },
     "toasts": {
       "playing_album": "Lecture de « {name} »",

@@ -310,12 +310,25 @@ export class MusicAssistantApi {
       const player = store.players[queueId];
       const queue = store.queues[queueId];
       if (!player || !queue) return;
-      const nextState =
-        player.playback_state === PlaybackState.PLAYING
-          ? PlaybackState.PAUSED
-          : PlaybackState.PLAYING;
-      player.playback_state = nextState;
-      queue.state = nextState;
+      const nowSec = Date.now() / 1000;
+      const isCurrentlyPlaying = player.playback_state === PlaybackState.PLAYING;
+      if (isCurrentlyPlaying) {
+        const lastUpdated = player.elapsed_time_last_updated ?? nowSec;
+        const duration = player.current_media?.duration ?? Infinity;
+        const nextElapsed = Math.min(
+          duration,
+          (player.elapsed_time ?? 0) + Math.max(0, nowSec - lastUpdated),
+        );
+        player.elapsed_time = nextElapsed;
+        player.elapsed_time_last_updated = nowSec;
+        queue.elapsed_time = nextElapsed;
+        player.playback_state = PlaybackState.PAUSED;
+        queue.state = PlaybackState.PAUSED;
+      } else {
+        player.elapsed_time_last_updated = nowSec;
+        player.playback_state = PlaybackState.PLAYING;
+        queue.state = PlaybackState.PLAYING;
+      }
       return;
     }
     await this.sendCommand("player_queues/play_pause", { queue_id: queueId });
@@ -552,6 +565,8 @@ export class MusicAssistantApi {
     if (!player || !queue) return;
 
     player.playback_state = PlaybackState.PLAYING;
+    player.elapsed_time = 0;
+    player.elapsed_time_last_updated = Date.now() / 1000;
     player.current_media = {
       uri: track.uri,
       media_type: track.media_type,
@@ -564,6 +579,7 @@ export class MusicAssistantApi {
 
     queue.active = true;
     queue.state = PlaybackState.PLAYING;
+    queue.elapsed_time = 0;
     queue.current_item = {
       queue_id: queueId,
       queue_item_id: `demo-${Date.now()}`,

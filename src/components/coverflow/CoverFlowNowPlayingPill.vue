@@ -42,9 +42,9 @@
       </button>
     </div>
 
-    <!-- Floating Glassmorphism Pill -->
+    <!-- Floating Glassmorphism Pill with integrated discreet non-interactive track progress hairline -->
     <div
-      class="flex h-12 max-w-[94vw] items-center gap-2.5 rounded-full border border-white/14 bg-zinc-950/75 px-3 shadow-2xl shadow-black/60 backdrop-blur-2xl sm:gap-3.5 sm:px-4"
+      class="relative flex h-12 max-w-[94vw] items-center gap-2.5 overflow-hidden rounded-full border border-white/14 bg-zinc-950/75 px-3 shadow-2xl shadow-black/60 backdrop-blur-2xl sm:gap-3.5 sm:px-4"
     >
       <!-- Active Player Selector Trigger -->
       <button
@@ -58,13 +58,22 @@
         <span class="truncate">{{ activePlayer?.name ?? t("coverflow.player.no_player") }}</span>
       </button>
 
-      <!-- Current Track Metadata -->
-      <div class="hidden min-w-0 max-w-[200px] sm:block md:max-w-[260px]">
+      <!-- Current Track Metadata + whisper-quiet elapsed / duration -->
+      <div class="hidden min-w-0 max-w-[215px] sm:block md:max-w-[275px]">
         <p class="truncate text-xs font-medium text-white">
           {{ trackTitle }}
         </p>
-        <p v-if="trackArtist" class="truncate text-[11px] text-zinc-400">
-          {{ trackArtist }}
+        <p
+          v-if="trackSubtitle"
+          class="flex items-center gap-1.5 truncate text-[11px] text-zinc-400"
+        >
+          <span class="truncate">{{ trackSubtitle }}</span>
+          <span
+            v-if="progress.hasTrack && progress.durationSeconds > 0"
+            class="shrink-0 tabular-nums text-zinc-500"
+          >
+            · {{ elapsedLabel }} / {{ durationLabel }}
+          </span>
         </p>
       </div>
 
@@ -116,19 +125,44 @@
           @input="handleVolumeInput"
         />
       </div>
+
+      <!-- Audiophile non-interactive track progress hairline integrated along bottom edge -->
+      <div
+        v-if="progress.hasTrack && progress.durationSeconds > 0"
+        class="pointer-events-none absolute inset-x-4 bottom-0 h-[2px] overflow-hidden rounded-full bg-white/8"
+        role="progressbar"
+        :aria-label="t('coverflow.player.progress_label')"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        :aria-valuenow="Math.round(progress.progressPercent)"
+      >
+        <div
+          class="h-full rounded-full bg-gradient-to-r from-sky-400/70 via-sky-200/80 to-white/90 transition-[width] duration-300 ease-linear"
+          :style="{ width: `${progress.progressPercent}%` }"
+        />
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
 import { Check, Pause, Play, SkipForward, Speaker, Volume2, VolumeX } from "@lucide/vue";
+import { computeTrackProgress } from "@/helpers/coverflow/progress";
+import { formatDuration } from "@/helpers/coverflow/scrubber";
 import { cn } from "@/lib/utils";
 import { api } from "@/plugins/api";
 import { PlaybackState, type Player } from "@/plugins/api/interfaces";
-import { activePlayer, availablePlayers, setSelectedPlayerId } from "@/plugins/store";
+import {
+  activePlayer,
+  activePlayerQueue,
+  availablePlayers,
+  setSelectedPlayerId,
+} from "@/plugins/store";
+
+const PROGRESS_TICK_MS = 300;
 
 const props = defineProps<{
   hidden?: boolean;
@@ -140,6 +174,8 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const playerMenuOpen = ref(false);
+const nowMs = ref(Date.now());
+let tickTimer: ReturnType<typeof setInterval> | null = null;
 
 watch(playerMenuOpen, (open) => {
   emit("update:menuOpen", open);
@@ -165,7 +201,38 @@ const volumeLevel = computed(() => activePlayer.value?.volume_level ?? 50);
 const trackTitle = computed(
   () => activePlayer.value?.current_media?.title || t("coverflow.player.idle"),
 );
-const trackArtist = computed(() => activePlayer.value?.current_media?.artist || "");
+const trackSubtitle = computed(() => activePlayer.value?.current_media?.artist || "");
+
+const progress = computed(() =>
+  computeTrackProgress(activePlayer.value, activePlayerQueue.value, nowMs.value),
+);
+const elapsedLabel = computed(() => formatDuration(progress.value.elapsedSeconds));
+const durationLabel = computed(() => formatDuration(progress.value.durationSeconds));
+
+function stopTicker(): void {
+  if (tickTimer !== null) {
+    clearInterval(tickTimer);
+    tickTimer = null;
+  }
+}
+
+watch(
+  [isPlaying, () => activePlayer.value?.current_media?.uri],
+  ([playing]) => {
+    stopTicker();
+    nowMs.value = Date.now();
+    if (playing) {
+      tickTimer = setInterval(() => {
+        nowMs.value = Date.now();
+      }, PROGRESS_TICK_MS);
+    }
+  },
+  { immediate: true },
+);
+
+onBeforeUnmount(() => {
+  stopTicker();
+});
 
 function choosePlayer(player: Player): void {
   setSelectedPlayerId(player.player_id);
