@@ -5,7 +5,7 @@ An immersive **WebGL 3D Cover Flow** album browser for **[Music Assistant](https
 ## Highlights
 
 - **Lazy-loaded Three.js WebGL stage** (`/flow`): zero impact on initial bundle size; virtualized mesh pool (max 17 slots regardless of library size) with LRU GPU texture cache and clean `dispose()` lifecycle.
-- **Cinematic dark aesthetic**: custom WebGL floor-reflection shader, soft dynamic lighting, and slow ambient backdrop glow extracted from the active album cover.
+- **Cinematic dark aesthetic**: 100% opaque artwork-only album sleeves with a custom WebGL multi-tap optical blur and luminance dimming shader (no see-through cover opacity), soft floor-reflection shader, and dynamic ambient backdrop glow extracted from the active album cover.
 - **Camera-shift Tracklist Panel**: clicking the centered album smoothly shifts the Three.js camera and slides in a glassmorphism tracklist panel (or mobile bottom sheet) with *Play*, *Shuffle*, *Play Next*, *Add to Queue*, and single-track playback.
 - **Auto-dimming minimal HUD**: quick scrubber with dynamic letter/year marker, sort (*Artist*, *Title*, *Year*, *Recently Added*, *Shuffle*), Favorites filter, instant search (`/`), and **Follow Playback** idle auto-focus.
 - **Floating Now Playing pill**: glassmorphism control bar with live player switcher, Play/Pause, Next, and Volume/Mute.
