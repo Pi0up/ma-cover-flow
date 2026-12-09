@@ -10,7 +10,7 @@ export default defineConfigWithVueTs(
   },
   {
     name: "app/files-to-ignore",
-    ignores: ["**/dist/**", "**/dev-dist/**", "**/coverage/**", "**/node_modules/**"],
+    ignores: ["**/dist/**", "**/dev-dist/**", "**/coverage/**", "**/node_modules/**", "**/upstream/**"],
   },
   pluginVue.configs["flat/recommended"],
   vueTsConfigs.recommended,

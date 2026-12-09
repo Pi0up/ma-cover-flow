@@ -70,8 +70,8 @@ const MAX_PIXEL_RATIO = 2;
 const INSPECT_LERP_SPEED = 7.5;
 const STANDBY_LERP_SPEED = 2.6;
 const CAMERA_FOV = 40;
-const BASE_CAMERA_Z = 6.2;
-const BASE_CAMERA_Y = 0.15;
+const BASE_CAMERA_Z = 6.5;
+const BASE_CAMERA_Y = 0;
 
 const SHARED_VERTEX_SHADER = `
   varying vec2 vUv;
@@ -522,9 +522,9 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
 
     if (options.isMobile.value) {
       camera.position.x = 0;
-      camera.position.y = BASE_CAMERA_Y + standbyProgress * 0.06 - inspectProgress * 0.72;
+      camera.position.y = BASE_CAMERA_Y - inspectProgress * 0.72;
       camera.position.z = baseZ - inspectProgress * 0.4;
-      camera.lookAt(0, -inspectProgress * 0.78 - standbyProgress * 0.08, 0);
+      camera.lookAt(0, -inspectProgress * 0.78, 0);
     } else {
       const compactDesktop = aspect < 1.35;
       const inspectShiftX = compactDesktop
@@ -532,9 +532,9 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
         : Math.min(1.65, Math.max(1.25, aspect * 0.92));
       const inspectZAdjust = compactDesktop ? 0.45 : -0.55;
       camera.position.x = inspectProgress * inspectShiftX;
-      camera.position.y = BASE_CAMERA_Y + standbyProgress * 0.06;
+      camera.position.y = BASE_CAMERA_Y;
       camera.position.z = baseZ + inspectProgress * inspectZAdjust;
-      camera.lookAt(inspectProgress * (inspectShiftX * 0.92), -0.06 - standbyProgress * 0.06, 0);
+      camera.lookAt(inspectProgress * (inspectShiftX * 0.92), 0, 0);
     }
 
     // Smoothly blend rim sheen color with active album ambient color, respecting user ambient & standby settings

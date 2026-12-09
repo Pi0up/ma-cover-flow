@@ -5,10 +5,10 @@
       cn(
         'pointer-events-none absolute inset-x-0 z-20 flex flex-col items-center px-6 text-center transition-all ease-out',
         hidden
-          ? 'bottom-[7.25rem] translate-y-4 opacity-0 duration-300 sm:bottom-[7.5rem]'
+          ? 'top-12 -translate-y-3 opacity-0 duration-300 sm:top-14'
           : standby
-            ? 'bottom-10 translate-y-0 opacity-100 duration-1000 sm:bottom-12'
-            : 'bottom-[7.25rem] translate-y-0 opacity-100 duration-500 sm:bottom-[7.5rem]',
+            ? 'top-8 translate-y-0 opacity-100 duration-1000 sm:top-10'
+            : 'top-12 translate-y-0 opacity-100 duration-500 sm:top-14',
       )
     "
   >
@@ -53,8 +53,8 @@
         cn(
           'flex items-center gap-2 overflow-hidden transition-all ease-out',
           hidden || standby
-            ? 'pointer-events-none mt-0 max-h-0 translate-y-2 opacity-0 duration-1000'
-            : 'pointer-events-auto mt-3.5 max-h-12 translate-y-0 opacity-100 duration-500',
+            ? 'pointer-events-none mt-0 max-h-0 -translate-y-1 opacity-0 duration-1000'
+            : 'pointer-events-auto mt-2.5 max-h-12 translate-y-0 opacity-100 duration-500',
         )
       "
     >
