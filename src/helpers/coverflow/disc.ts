@@ -248,6 +248,26 @@ export function computeDiscSpinBlur(
   return Math.max(0, Math.min(1, angularVelocity / CD_REALISTIC_ANGULAR_VELOCITY));
 }
 
+export const DISC_ACTIVE_EJECT_RATIO = 0.4;
+export const DISC_STANDBY_EJECT_RATIO = 0.23;
+
+/**
+ * Computes the local horizontal slide offset for the spinning disc.
+ * During Ambient Standby (`standbyProgress -> 1`), the disc tucks further back inside
+ * the sleeve so only a subtle crescent remains visible beside the spotlighted artwork.
+ */
+export function computeDiscSlideOffsetX(
+  ejectProgress: number,
+  standbyProgress: number,
+  coverSize: number,
+): number {
+  const clampedEject = Math.max(0, Math.min(1, ejectProgress));
+  const clampedStandby = Math.max(0, Math.min(1, standbyProgress));
+  const ratio =
+    DISC_ACTIVE_EJECT_RATIO + (DISC_STANDBY_EJECT_RATIO - DISC_ACTIVE_EJECT_RATIO) * clampedStandby;
+  return clampedEject * coverSize * ratio;
+}
+
 /**
  * Computes the horizontal UV threshold on the disc mesh matching the right edge of the cover sleeve,
  * so the semi-transparent floor reflection never bleeds through the reflected album cover.

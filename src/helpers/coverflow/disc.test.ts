@@ -3,9 +3,12 @@ import {
   CD_ANGULAR_VELOCITY,
   CD_REALISTIC_ANGULAR_VELOCITY,
   computeDiscReflectionClipUv,
+  computeDiscSlideOffsetX,
   computeDiscSpinBlur,
   computeDiscTarget,
   createInitialDiscState,
+  DISC_ACTIVE_EJECT_RATIO,
+  DISC_STANDBY_EJECT_RATIO,
   findActiveAlbumIndex,
   isAlbumActiveOnPlayer,
   resolveDiscType,
@@ -227,5 +230,16 @@ describe("coverflow disc physics and auto-detection helper", () => {
     const clipUv = computeDiscReflectionClipUv(coverSize * 0.4, coverSize, discSize);
     expect(clipUv).toBeGreaterThan(0.58);
     expect(clipUv).toBeLessThan(0.63);
+  });
+
+  it("tucks the disc deeper inside the sleeve during Ambient Standby mode", () => {
+    const coverSize = 2.2;
+    const activeSlide = computeDiscSlideOffsetX(1, 0, coverSize);
+    const standbySlide = computeDiscSlideOffsetX(1, 1, coverSize);
+
+    expect(activeSlide).toBeCloseTo(coverSize * DISC_ACTIVE_EJECT_RATIO);
+    expect(standbySlide).toBeCloseTo(coverSize * DISC_STANDBY_EJECT_RATIO);
+    expect(standbySlide).toBeLessThan(activeSlide);
+    expect(computeDiscSlideOffsetX(0, 1, coverSize)).toBe(0);
   });
 });

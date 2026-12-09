@@ -8,6 +8,7 @@ import {
 } from "@/helpers/coverflow/color";
 import {
   computeDiscReflectionClipUv,
+  computeDiscSlideOffsetX,
   computeDiscSpinBlur,
   computeDiscTarget,
   createInitialDiscState,
@@ -61,7 +62,6 @@ export interface CoverFlowSceneOptions {
 
 const COVER_SIZE = 2.2;
 const DISC_SIZE = COVER_SIZE * 0.95;
-const DISC_EJECT_OFFSET_X = COVER_SIZE * 0.4;
 const REFLECTION_HEIGHT = 1.4;
 const REFLECTION_GAP = 0.03;
 const MAX_TEXTURE_CACHE = 48;
@@ -651,8 +651,12 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
           }
         }
 
-        // Slide out along the sleeve's own local X axis so retraction always stays inside its own cover
-        const localSlideX = discState.ejectProgress * DISC_EJECT_OFFSET_X;
+        // Slide out along the sleeve's own local X axis (tucking deeper inside during Ambient Standby)
+        const localSlideX = computeDiscSlideOffsetX(
+          discState.ejectProgress,
+          standbyProgress,
+          COVER_SIZE,
+        );
         const alpha = Math.min(1, discState.ejectProgress * 3.5);
         const reflectionOpacity =
           alpha *
