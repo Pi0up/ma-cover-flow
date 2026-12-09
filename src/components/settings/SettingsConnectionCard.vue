@@ -110,8 +110,8 @@ async function handleConnect(): Promise<void> {
   }
 }
 
-function switchToDemo(): void {
-  api.enableDemoMode();
+async function switchToDemo(): Promise<void> {
+  await api.enableDemoMode();
   toast.success(t("settings.toasts.demo_enabled"));
 }
 </script>

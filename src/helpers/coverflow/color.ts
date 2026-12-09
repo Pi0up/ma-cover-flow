@@ -31,41 +31,6 @@ export function lerpRgb(from: RgbColor, to: RgbColor, t: number): RgbColor {
 }
 
 /**
- * Calibrates a cover-extracted RGB color for a solid silkscreened CD surface:
- * preserves hue and saturation faithfully while keeping very dark covers legible
- * against the dark stage and preventing near-white covers from clipping specular sheen.
- */
-export function deriveDiscSurfaceColor(color: RgbColor): RgbColor {
-  const r = clampChannel(color.r);
-  const g = clampChannel(color.g);
-  const b = clampChannel(color.b);
-  const luma = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-
-  const MIN_LUMA = 0.16;
-  const MAX_LUMA = 0.84;
-
-  if (luma < MIN_LUMA) {
-    const lift = (MIN_LUMA - luma) * 255;
-    return {
-      r: clampChannel(r + lift),
-      g: clampChannel(g + lift),
-      b: clampChannel(b + lift),
-    };
-  }
-
-  if (luma > MAX_LUMA) {
-    const scale = MAX_LUMA / luma;
-    return {
-      r: clampChannel(r * scale),
-      g: clampChannel(g * scale),
-      b: clampChannel(b * scale),
-    };
-  }
-
-  return { r, g, b };
-}
-
-/**
  * Computes a tasteful cinema ambient glow color from an RGBA pixel buffer.
  * Favors vibrant mid-tone pixels over pure black/white so dark backdrops stay rich and legible.
  */

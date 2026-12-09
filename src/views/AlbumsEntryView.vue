@@ -195,8 +195,8 @@ async function handleConnect(): Promise<void> {
   }
 }
 
-function switchToDemo(): void {
-  api.enableDemoMode();
+async function switchToDemo(): Promise<void> {
+  await api.enableDemoMode();
   connectDialogOpen.value = false;
   void refreshAlbums();
 }
