@@ -8,6 +8,7 @@ An immersive **WebGL 3D Cover Flow** album browser for **[Music Assistant](https
 - **Cinematic dark aesthetic**: 100% opaque artwork-only album sleeves with a custom WebGL multi-tap optical blur and luminance dimming shader (no see-through cover opacity), soft floor-reflection shader, and dynamic ambient backdrop glow extracted from the active album cover.
 - **Camera-shift Tracklist Panel**: clicking the centered album smoothly shifts the Three.js camera and slides in a glassmorphism tracklist panel (or mobile bottom sheet) with *Play*, *Shuffle*, *Play Next*, *Add to Queue*, and single-track playback.
 - **Auto-dimming minimal HUD**: quick scrubber with dynamic letter/year marker, sort (*Artist*, *Title*, *Year*, *Recently Added*, *Shuffle*), Favorites filter, instant search (`/`), and **Follow Playback** idle auto-focus.
+- **Ambient Standby Mode**: after 15 seconds of inactivity (or immediately via `S`), chrome, controls, and buttons smoothly fade away over 1 second to spotlight only the hero album cover, the currently playing track title, album title, artist, and year — waking smoothly on any pointer, touch, or keyboard interaction.
 - **Floating Now Playing pill**: glassmorphism control bar with live player switcher, Play/Pause, Next, and Volume/Mute.
 - **Graceful fallback & accessibility**: handles `webglcontextlost`, respects `prefers-reduced-motion`, full keyboard navigation, and clean fallback when WebGL is unavailable.
 - **Instant Demo Mode + live Music Assistant WebSocket**: works out of the box with a curated procedural demo library or connects directly to your Music Assistant server (`/ws` + `/imageproxy`).
@@ -32,6 +33,7 @@ Open `http://localhost:3000`:
 | `Enter` | Open / close tracklist panel |
 | `Escape` | Close tracklist panel or search |
 | `/` | Focus album search |
+| `S` | Toggle Ambient Standby Mode |
 
 ## Development & Quality Checks
 
