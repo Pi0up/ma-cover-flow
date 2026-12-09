@@ -5,6 +5,7 @@ import {
   computeDiscSpinBlur,
   computeDiscTarget,
   createInitialDiscState,
+  findActiveAlbumIndex,
   isAlbumActiveOnPlayer,
   stepDiscPhysics,
   VINYL_ANGULAR_VELOCITY,
@@ -35,6 +36,14 @@ describe("coverflow disc physics helper", () => {
 
     const idlePlayer = { ...playingPlayer, playback_state: PlaybackState.IDLE };
     expect(isAlbumActiveOnPlayer(album, idlePlayer, null)).toBe(false);
+
+    const list = [
+      makeAlbum({ item_id: "a1", uri: "library://album/a1", name: "Solaris Drift" }),
+      album,
+      makeAlbum({ item_id: "a3", uri: "library://album/a3", name: "Crimson Architecture" }),
+    ];
+    expect(findActiveAlbumIndex(list, playingPlayer, null)).toBe(1);
+    expect(findActiveAlbumIndex(list, idlePlayer, null)).toBe(-1);
   });
 
   it("ejects and spins when centered & playing, stops spinning when paused, and retracts when inspecting or off", () => {

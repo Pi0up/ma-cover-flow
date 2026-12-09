@@ -72,6 +72,24 @@ export function isAlbumActiveOnPlayer(
 }
 
 /**
+ * Finds the index of the album currently active (playing or paused) on the player/queue, or -1 if none.
+ */
+export function findActiveAlbumIndex(
+  albums: Album[],
+  player: Player | null | undefined,
+  queue: PlayerQueue | null | undefined,
+): number {
+  if (!player || albums.length === 0) return -1;
+  if (
+    player.playback_state !== PlaybackState.PLAYING &&
+    player.playback_state !== PlaybackState.PAUSED
+  ) {
+    return -1;
+  }
+  return albums.findIndex((album) => isAlbumActiveOnPlayer(album, player, queue));
+}
+
+/**
  * Computes the desired disc ejection and spin speed based on player state, scroll alignment, and settings.
  */
 export function computeDiscTarget(params: {

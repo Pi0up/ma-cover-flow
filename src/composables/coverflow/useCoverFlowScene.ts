@@ -10,7 +10,7 @@ import {
   computeDiscSpinBlur,
   computeDiscTarget,
   createInitialDiscState,
-  isAlbumActiveOnPlayer,
+  findActiveAlbumIndex,
   stepDiscPhysics,
   type DiscPhysicsState,
 } from "@/helpers/coverflow/disc";
@@ -213,6 +213,7 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
   let discState: DiscPhysicsState = createInitialDiscState();
   let activeDiscAlbumUri = "";
   let activeDiscArtUrl = "";
+  let anchoredDiscAlbumIndex = -1;
   let currentLightRgb: RgbColor = { ...DEFAULT_AMBIENT_COLOR };
   let isDisposed = false;
 
@@ -521,19 +522,30 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
     const scrollPos = options.scrollPosition.value;
     const activeConfig = layoutConfig.value;
 
-    // Update playing Vinyl / CD disc physics before computing right-neighbor clearance
-    const nearestIndex = Math.max(0, Math.min(list.length - 1, Math.round(scrollPos)));
-    const centerAlbum = list[nearestIndex];
+    // Anchor the disc strictly to the actual playing album (never jump onto a newly centered non-playing sleeve)
     const player = activePlayer.value;
     const queue = activePlayerQueue.value;
-    const isPlayingAlbumCentered = isAlbumActiveOnPlayer(centerAlbum, player, queue);
-    const centerDelta = list.length > 0 ? nearestIndex - scrollPos : 0;
+    const playingAlbumIndex = findActiveAlbumIndex(list, player, queue);
+
+    if (playingAlbumIndex >= 0) {
+      anchoredDiscAlbumIndex = playingAlbumIndex;
+    } else if (discState.ejectProgress <= 0.01) {
+      anchoredDiscAlbumIndex = -1;
+    }
+
+    const ownerIndex =
+      anchoredDiscAlbumIndex >= 0 && anchoredDiscAlbumIndex < list.length
+        ? anchoredDiscAlbumIndex
+        : -1;
+    const ownerAlbum = ownerIndex >= 0 ? list[ownerIndex] : undefined;
+    const ownerDelta = ownerIndex >= 0 ? ownerIndex - scrollPos : Infinity;
+    const isPlayingAlbumCentered = playingAlbumIndex >= 0 && playingAlbumIndex === ownerIndex;
 
     const discTarget = computeDiscTarget({
       discMode: settings.discMode,
       discSpinStyle: settings.discSpinStyle,
       isPlayingAlbumCentered,
-      centerDeltaAbs: Math.abs(centerDelta),
+      centerDeltaAbs: Math.abs(ownerDelta),
       isInspecting: options.isInspecting.value,
       playbackState: player?.playback_state,
       reducedMotion: options.reducedMotion.value,
@@ -548,6 +560,10 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
 
     const { start, end } = computeVisibleWindow(scrollPos, list.length, activeConfig.visibleRadius);
 
+    // Only apply right-neighbor clearance while the playing album itself is centered
+    const activeRightClearance =
+      isPlayingAlbumCentered && Math.abs(ownerDelta) < 0.6 ? discState.ejectProgress : 0;
+
     let slotCursor = 0;
     for (let idx = start; idx <= end && slotCursor < slots.length; idx++) {
       const album = list[idx];
@@ -557,7 +573,7 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
         inspectProgress,
         standbyProgress,
         activeConfig,
-        discState.ejectProgress,
+        activeRightClearance,
       );
 
       slot.albumIndex = idx;
@@ -585,27 +601,27 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
       slots[i].albumIndex = -1;
     }
 
-    // Position and shade the spinning Vinyl / CD disc behind the hero cover
+    // Position and shade the spinning Vinyl / CD disc strictly in its owning album's 3D sleeve frame
     if (discGroup && discMesh && discReflectionMesh) {
-      if (discState.ejectProgress > 0.01 && centerAlbum && settings.discMode !== "off") {
-        const heroTransform = computeCoverTransform(
-          centerDelta,
+      if (discState.ejectProgress > 0.01 && ownerAlbum && settings.discMode !== "off") {
+        const ownerTransform = computeCoverTransform(
+          ownerDelta,
           inspectProgress,
           standbyProgress,
           activeConfig,
-          discState.ejectProgress,
+          activeRightClearance,
         );
         const modeVal = settings.discMode === "cd" ? 1 : 0;
 
-        if (activeDiscAlbumUri !== centerAlbum.uri) {
-          activeDiscAlbumUri = centerAlbum.uri;
-          const coverTex = requestCoverTexture(centerAlbum);
+        if (activeDiscAlbumUri !== ownerAlbum.uri) {
+          activeDiscAlbumUri = ownerAlbum.uri;
+          const coverTex = requestCoverTexture(ownerAlbum);
           discMesh.material.uniforms.uLabelMap.value = coverTex;
           discReflectionMesh.material.uniforms.uLabelMap.value = coverTex;
         }
 
         const discUrl = settings.useDiscArt
-          ? getAlbumDiscArtUrl(centerAlbum, queue?.current_item?.media_item, api.baseUrl, 512)
+          ? getAlbumDiscArtUrl(ownerAlbum, queue?.current_item?.media_item, api.baseUrl, 512)
           : "";
         if (discUrl !== activeDiscArtUrl) {
           activeDiscArtUrl = discUrl;
@@ -621,15 +637,26 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
           }
         }
 
-        const slideX = discState.ejectProgress * DISC_EJECT_OFFSET_X * heroTransform.scale;
+        // Slide out along the sleeve's own local X axis so retraction always stays inside its own cover
+        const localSlideX = discState.ejectProgress * DISC_EJECT_OFFSET_X;
         const alpha = Math.min(1, discState.ejectProgress * 3.5);
         const reflectionOpacity =
-          alpha * activeConfig.reflectionStrength * (0.9 - standbyProgress * 0.12);
+          alpha *
+          ownerTransform.brightness *
+          activeConfig.reflectionStrength *
+          (0.9 - standbyProgress * 0.12);
 
-        discGroup.visible = true;
-        discGroup.position.set(heroTransform.x + slideX, heroTransform.y, heroTransform.z - 0.045);
-        discGroup.rotation.set(0, heroTransform.rotationY, 0);
-        discGroup.scale.setScalar(heroTransform.scale);
+        discGroup.visible = ownerTransform.visible;
+        discGroup.position.set(ownerTransform.x, ownerTransform.y, ownerTransform.z);
+        discGroup.rotation.set(0, ownerTransform.rotationY, 0);
+        discGroup.scale.setScalar(ownerTransform.scale);
+
+        discMesh.position.set(localSlideX, 0, -0.045);
+        discReflectionMesh.position.set(
+          localSlideX,
+          -(COVER_SIZE / 2 + REFLECTION_HEIGHT / 2 + REFLECTION_GAP),
+          -0.045,
+        );
 
         const realismVal = settings.discSpinStyle === "realistic" ? 1 : 0;
         const spinBlurVal = computeDiscSpinBlur(
@@ -783,6 +810,7 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
     inflightDiscArtLoads.clear();
     activeDiscAlbumUri = "";
     activeDiscArtUrl = "";
+    anchoredDiscAlbumIndex = -1;
 
     if (renderer) {
       renderer.domElement.removeEventListener("webglcontextlost", handleContextLost);
