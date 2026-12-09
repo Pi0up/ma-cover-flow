@@ -46,7 +46,7 @@ describe("coverflow layout helper", () => {
     expect(sideInspect.z).toBeLessThan(sideNormal.z);
   });
 
-  it("spotlights the hero cover and softly dims/blurs neighbors in standby mode", () => {
+  it("spotlights the hero cover and recedes, dims, and blurs neighbors deeply in standby mode", () => {
     const centerRest = computeCoverTransform(0, 0, 0);
     const centerStandby = computeCoverTransform(0, 0, 1);
     const sideRest = computeCoverTransform(1, 0, 0);
@@ -55,7 +55,9 @@ describe("coverflow layout helper", () => {
     expect(centerStandby.brightness).toBe(1);
     expect(centerStandby.blur).toBe(0);
     expect(centerStandby.scale).toBeGreaterThan(centerRest.scale);
-    expect(sideStandby.brightness).toBeLessThan(sideRest.brightness);
+    expect(sideStandby.x).toBeGreaterThan(sideRest.x + 0.8);
+    expect(sideStandby.z).toBeLessThan(sideRest.z - 1.0);
+    expect(sideStandby.brightness).toBeLessThan(sideRest.brightness * 0.25);
     expect(sideStandby.blur).toBeGreaterThan(sideRest.blur);
   });
 

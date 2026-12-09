@@ -9,9 +9,14 @@
     @pointermove="onPointerMove"
     @pointerdown="onUserInteraction"
   >
-    <!-- Dynamic cinema ambient glow extracted from active album cover -->
+    <!-- Dynamic cinema ambient glow extracted from active album cover (dims softly in standby) -->
     <div
-      class="pointer-events-none absolute inset-0 transition-all duration-1000 ease-out"
+      :class="
+        cn(
+          'pointer-events-none absolute inset-0 transition-all duration-1000 ease-out',
+          standby.isStandby.value ? 'opacity-40' : 'opacity-100',
+        )
+      "
       :style="ambientBackdropStyle"
     />
 

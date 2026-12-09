@@ -369,13 +369,14 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
       camera.lookAt(inspectProgress * (inspectShiftX * 0.92), -0.06 - standbyProgress * 0.06, 0);
     }
 
-    // Smoothly blend rim sheen color with active album ambient color
+    // Smoothly blend rim sheen color with active album ambient color, dimming gently in standby
     const blendRate = options.reducedMotion.value ? 1 : Math.min(1, dtSeconds * 3.5);
     currentLightRgb = lerpRgb(currentLightRgb, options.ambientColor.value, blendRate);
+    const ambientLightFactor = 1 - standbyProgress * 0.62;
     sharedRimColor.setRGB(
-      currentLightRgb.r / 255,
-      currentLightRgb.g / 255,
-      currentLightRgb.b / 255,
+      (currentLightRgb.r / 255) * ambientLightFactor,
+      (currentLightRgb.g / 255) * ambientLightFactor,
+      (currentLightRgb.b / 255) * ambientLightFactor,
     );
 
     const list = options.albums.value;

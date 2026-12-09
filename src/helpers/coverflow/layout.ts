@@ -86,10 +86,9 @@ export function computeCoverTransform(
 
   const inspectClamped = clamp(inspectProgress, 0, 1);
   const standbyClamped = clamp(standbyProgress, 0, 1);
-  const focusClamped = Math.max(inspectClamped, standbyClamped * 0.55);
 
-  const spreadBoost = focusClamped * sideFactor * 0.48;
-  const depthPush = inspectClamped * sideFactor * -0.95 + standbyClamped * sideFactor * -0.45;
+  const spreadBoost = inspectClamped * sideFactor * 0.48 + standbyClamped * sideFactor * 1.15;
+  const depthPush = inspectClamped * sideFactor * -0.95 + standbyClamped * sideFactor * -1.45;
 
   const x =
     sign * (sideFactor * config.centerOffset + extraSteps * config.sideSpacing + spreadBoost);
@@ -99,7 +98,7 @@ export function computeCoverTransform(
     extraSteps * 0.08 +
     depthPush;
   const rotationY = -sign * config.sideAngleRad * sideFactor;
-  const standbyHeroLift = (1 - sideFactor) * standbyClamped * 0.05;
+  const standbyHeroLift = (1 - sideFactor) * standbyClamped * 0.06;
   const scale =
     config.centerScale * (1 - sideFactor) + config.sideScale * sideFactor + standbyHeroLift;
 
@@ -107,13 +106,13 @@ export function computeCoverTransform(
   const depthFalloff = 1 - smoothstep(0.6, maxVisible, absDelta) * 0.88;
   const sideRestDim = 1 - sideFactor * 0.16;
   const inspectDim = 1 - inspectClamped * sideFactor * 0.62;
-  const standbyDim = 1 - standbyClamped * sideFactor * 0.48;
-  const brightness = clamp(depthFalloff * sideRestDim * inspectDim * standbyDim, 0.04, 1);
+  const standbyDim = 1 - standbyClamped * sideFactor * 0.82;
+  const brightness = clamp(depthFalloff * sideRestDim * inspectDim * standbyDim, 0.02, 1);
 
   // Subtle depth-of-field blur on far covers + pronounced optical blur during inspect/standby
   const distanceBlur = smoothstep(1.2, maxVisible, absDelta) * 0.42;
   const inspectBlur = inspectClamped * sideFactor * 0.78;
-  const standbyBlur = standbyClamped * sideFactor * 0.42;
+  const standbyBlur = standbyClamped * sideFactor * 0.68;
   const blur = clamp(distanceBlur + Math.max(inspectBlur, standbyBlur), 0, 1);
 
   const edgeFade = 1 - smoothstep(config.visibleRadius - 1.2, maxVisible, absDelta);
