@@ -108,7 +108,7 @@
       >
         <button
           type="button"
-          class="text-zinc-300 transition hover:text-white"
+          class="inline-flex h-6 w-6 shrink-0 items-center justify-center text-zinc-300 transition hover:text-white"
           :aria-label="t('coverflow.player.mute')"
           @click="handleMuteToggle"
         >
@@ -120,7 +120,7 @@
           min="0"
           max="100"
           :value="volumeLevel"
-          class="h-1 w-20 cursor-pointer accent-white"
+          class="m-0 block h-1 w-20 cursor-pointer self-center accent-white"
           :aria-label="t('coverflow.player.volume')"
           @input="handleVolumeInput"
         />

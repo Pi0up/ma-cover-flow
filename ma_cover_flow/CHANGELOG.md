@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.9
+
+- Enhanced the fallback Compact Disc shader (`discShaders.ts`) with alias-free concentric striations, richer multicolor prismatic diffraction, and clearly visible rotation cues in both Calm and Realistic spin modes.
+- Reworked cover transition curves in `layout.ts` so neighboring sleeves rotate and separate cleanly without intersecting or clipping through each other during slow scrolls.
+- Centered the inspected album sleeve (and protruding spinning disc when visible) inside the available left viewport space while the side tracklist panel is open.
+- Aligned the volume mute icon and range slider vertically in `CoverFlowNowPlayingPill.vue`.
+
 ## 0.10.8
 
 - Restored the realistic metallic silver striated optical Compact Disc fallback (with micro-etched concentric data tracks and prismatic diffraction iridescence) when no `DISCART` image exists, removing the flat solid-color surface.

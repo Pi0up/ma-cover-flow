@@ -26,6 +26,7 @@ import { getAlbumCoverUrl, getAlbumDiscArtUrl } from "@/helpers/coverflow/imageU
 import {
   buildLayoutConfigFromSettings,
   computeCoverTransform,
+  computeInspectCameraFraming,
   computeVisibleWindow,
   DEFAULT_LAYOUT_CONFIG,
 } from "@/helpers/coverflow/layout";
@@ -508,28 +509,6 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
       }
     }
 
-    // Smooth camera framing: center during browsing, shifted cleanly during tracklist inspect, gently zoomed in standby
-    const aspect = camera.aspect || 1.6;
-    const portraitScale = aspect < 1 ? 1.38 : 1;
-    const baseZ = BASE_CAMERA_Z * portraitScale - standbyProgress * 0.28;
-
-    if (options.isMobile.value) {
-      camera.position.x = 0;
-      camera.position.y = BASE_CAMERA_Y - inspectProgress * 0.72;
-      camera.position.z = baseZ - inspectProgress * 0.4;
-      camera.lookAt(0, -inspectProgress * 0.78, 0);
-    } else {
-      const compactDesktop = aspect < 1.35;
-      const inspectShiftX = compactDesktop
-        ? Math.max(1.52, aspect * 1.38)
-        : Math.min(1.65, Math.max(1.25, aspect * 0.92));
-      const inspectZAdjust = compactDesktop ? 0.45 : -0.55;
-      camera.position.x = inspectProgress * inspectShiftX;
-      camera.position.y = BASE_CAMERA_Y;
-      camera.position.z = baseZ + inspectProgress * inspectZAdjust;
-      camera.lookAt(inspectProgress * (inspectShiftX * 0.92), 0, 0);
-    }
-
     // Smoothly blend rim sheen color with active album ambient color, respecting user ambient & standby settings
     const blendRate = options.reducedMotion.value ? 1 : 1 - Math.exp(-1.8 * dtSeconds);
     currentLightRgb = lerpRgb(currentLightRgb, options.ambientColor.value, blendRate);
@@ -595,6 +574,50 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
       options.reducedMotion.value,
       settings.discSpinStyle,
     );
+
+    const isHeroDiscVisible =
+      discState.ejectProgress > 0.01 &&
+      Boolean(ownerAlbum) &&
+      resolvedDiscType !== null &&
+      Math.abs(ownerDelta) < 0.5;
+    const heroDiscSlideX = isHeroDiscVisible
+      ? computeDiscSlideOffsetX(
+          discState.ejectProgress,
+          standbyProgress,
+          COVER_SIZE,
+          inspectProgress,
+        )
+      : 0;
+
+    // Smooth camera framing: centered during browsing, centered inside free left area during tracklist inspect
+    const aspect = camera.aspect || 1.6;
+    const portraitScale = aspect < 1 ? 1.38 : 1;
+    const baseZ = BASE_CAMERA_Z * portraitScale - standbyProgress * 0.28;
+
+    if (options.isMobile.value) {
+      camera.position.x = 0;
+      camera.position.y = BASE_CAMERA_Y - inspectProgress * 0.72;
+      camera.position.z = baseZ - inspectProgress * 0.4;
+      camera.lookAt(0, -inspectProgress * 0.78, 0);
+    } else {
+      const viewportWidth = containerEl?.clientWidth || window.innerWidth || 1280;
+      const inspectFraming = computeInspectCameraFraming({
+        viewportWidth,
+        aspect,
+        fovDeg: CAMERA_FOV,
+        baseZ,
+        centerZ: activeConfig.centerZ,
+        centerScale: activeConfig.centerScale,
+        coverSize: COVER_SIZE,
+        discSize: DISC_SIZE,
+        discSlideX: heroDiscSlideX,
+        isDiscVisible: isHeroDiscVisible,
+      });
+      camera.position.x = inspectProgress * inspectFraming.cameraX;
+      camera.position.y = BASE_CAMERA_Y;
+      camera.position.z = baseZ + inspectProgress * (inspectFraming.cameraZ - baseZ);
+      camera.lookAt(camera.position.x, 0, 0);
+    }
 
     const { start, end } = computeVisibleWindow(scrollPos, list.length, activeConfig.visibleRadius);
 

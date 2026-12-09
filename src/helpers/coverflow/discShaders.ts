@@ -139,11 +139,12 @@ const SHARED_DISC_EVAL = `
     float innerClampRing = 1.0 - smoothstep(0.142, 0.152, r);
     float mirrorBand = smoothstep(0.145, 0.154, r) * (1.0 - smoothstep(0.162, 0.172, r));
 
-    // Fixed-angle prismatic iridescence, more lively and dancing when spinning in realistic mode
-    float prismPhase = worldAngle * 3.0 + r * 8.0 + sin(rotation * 0.8) * 0.45 * realism;
-    float prismLobe = pow(abs(sin(worldAngle * 2.0 - 0.72 + sin(rotation * 0.6) * 0.08 * realism)), 5.0);
-    float prismSecondary = pow(abs(sin(worldAngle * 2.0 + 0.85)), 9.0);
-    vec3 rainbow = 0.55 + 0.45 * cos(prismPhase + vec3(0.0, 2.094, 4.188));
+    // Fixed-angle prismatic iridescence, gently shifting as the disc turns in calm mode and livelier in realistic mode
+    float spinPhase = rotation * (0.45 + 0.55 * realism);
+    float prismPhase = worldAngle * 3.0 + r * 11.0 + spinPhase;
+    float prismLobe = pow(abs(sin(worldAngle * 2.0 - 0.72 + sin(rotation * 0.7) * (0.06 + 0.08 * realism))), 4.5);
+    float prismSecondary = pow(abs(sin(worldAngle * 2.0 + 0.85 - sin(rotation * 0.5) * (0.04 + 0.06 * realism))), 7.5);
+    vec3 rainbow = 0.50 + 0.50 * cos(prismPhase + vec3(0.0, 2.094, 4.188));
     float outerEdge = smoothstep(0.482, 0.495, r);
 
     // Clear polycarbonate inner clamping hub
@@ -160,36 +161,42 @@ const SHARED_DISC_EVAL = `
       surfaceColor += (rainbow * prismLobe * (0.14 + 0.14 * realism) + vec3(0.12) * prismSecondary);
       surfaceColor += vec3(0.24) * outerEdge + vec3(0.32) * mirrorBand;
     } else {
-      // Pure metallic silver optical Compact Disc with micro-etched data rings & prismatic diffraction
+      // Pure metallic silver optical Compact Disc with alias-free concentric data striations,
+      // vibrant multicolor diffraction lobes, and crisp rotating optical sheen in both Calm and Realistic modes
       float dataZone = smoothstep(0.175, 0.188, r) * (1.0 - smoothstep(0.456, 0.468, r));
-      float microTrackA = (sin(r * 920.0) * 0.5 + 0.5) * 0.032 * dataZone;
-      float microTrackB = (sin(r * 1650.0 + 0.7) * 0.5 + 0.5) * 0.018 * dataZone;
+      float microTrackA = (sin(r * 240.0) * 0.5 + 0.5) * 0.045 * dataZone;
+      float microTrackB = (sin(r * 480.0 + 1.1) * 0.5 + 0.5) * 0.025 * dataZone;
       float dataBoundaryRing = smoothstep(0.004, 0.0, abs(r - 0.460)) * 0.12;
       float innerStackRing = smoothstep(0.0035, 0.0, abs(r - 0.182)) * 0.14;
 
-      float rotMicroGlint =
-        (0.5 + 0.5 * sin((worldAngle + rotation) * 4.0 + r * 14.0)) *
-        (0.035 + 0.03 * realism) *
-        (1.0 - spinBlur * 0.65);
+      float phaseAngle = worldAngle + rotation;
+      float spinAtten = 1.0 - spinBlur * 0.55;
+      float rotBrushed = sin(phaseAngle * 2.0 + r * 8.0) * 0.085 * dataZone * spinAtten;
+      float rotSector = sin(phaseAngle * 6.0 - r * 14.0) * 0.045 * dataZone * (1.0 - spinBlur * 0.65);
+
+      float matrixBand = smoothstep(0.006, 0.0, abs(r - 0.160));
+      float matrixTicks = smoothstep(0.35, 0.85, sin(phaseAngle * 14.0)) * smoothstep(0.1, 0.6, sin(phaseAngle * 2.0));
+      float matrixMark = matrixBand * matrixTicks * 0.24 * (1.0 - spinBlur * 0.70);
 
       float conicalPrism = pow(
-        abs(sin(worldAngle * 2.0 - 0.72 + sin(rotation * 0.5) * 0.06 * realism)),
-        4.0
+        abs(sin(worldAngle * 2.0 - 0.72 + sin(rotation * 0.6) * (0.05 + 0.07 * realism))),
+        3.5
       );
-      float sharpPrismCore = pow(abs(sin(worldAngle * 2.0 - 0.72)), 14.0);
-      vec3 spectrum = 0.52 + 0.48 * cos(prismPhase * 1.15 + r * 12.0 + vec3(0.0, 2.094, 4.188));
+      float sharpPrismCore = pow(abs(sin(worldAngle * 2.0 - 0.72)), 12.0);
+      vec3 spectrum = 0.50 + 0.50 * cos(prismPhase * 1.15 + r * 14.0 + vec3(0.0, 2.094, 4.188));
 
-      vec3 silverBase = vec3(0.58, 0.61, 0.66) + vec3(microTrackA + microTrackB + rotMicroGlint);
+      vec3 silverBase =
+        vec3(0.46, 0.49, 0.55) + vec3(microTrackA + microTrackB + rotBrushed + rotSector);
       silverBase +=
         spectrum *
-        (conicalPrism * (0.28 + 0.14 * realism) + sharpPrismCore * 0.18) *
+        (conicalPrism * (0.48 + 0.16 * realism) + prismSecondary * 0.30 + sharpPrismCore * 0.22) *
         (0.35 + 0.65 * dataZone);
-      silverBase += vec3(0.88, 0.92, 1.0) * (prismSecondary * 0.16 + sharpPrismCore * 0.14);
-      silverBase += rimColor * (0.10 + conicalPrism * 0.14);
+      silverBase += vec3(0.90, 0.94, 1.0) * (prismSecondary * 0.16 + sharpPrismCore * 0.18);
+      silverBase += rimColor * (0.08 + conicalPrism * 0.12);
       silverBase +=
-        vec3(0.26) * outerEdge +
-        vec3(0.36) * mirrorBand +
-        vec3(dataBoundaryRing + innerStackRing);
+        vec3(0.24) * outerEdge +
+        vec3(0.34) * mirrorBand +
+        vec3(dataBoundaryRing + innerStackRing + matrixMark);
       surfaceColor = silverBase;
     }
 

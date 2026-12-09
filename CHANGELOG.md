@@ -5,6 +5,14 @@ All notable changes to `ma-cover-flow` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.9] - 2026-12-09
+
+### Fixed
+- Enhanced the fallback optical Compact Disc shader (`discShaders.ts`) with alias-free concentric data striations, richer multicolor prismatic diffraction, and clear rotating optical surface cues in both Calm and Realistic spin modes (stopping cleanly when paused).
+- Eliminated cover-to-cover geometry clipping during slow scrolling (`computeCoverTransform` in `layout.ts`) using concave horizontal separation, earlier rotation/recession curves, and a non-overlapping mid-transition clearance floor across all density and tilt presets.
+- Centered the active cover—or combined cover plus protruding disc when visible—within the available left viewport region beside `CoverFlowTrackPanel` during tracklist inspect (`computeInspectCameraFraming` in `layout.ts` and `useCoverFlowScene.ts`).
+- Fixed vertical baseline misalignment between the volume mute icon button and the range slider in `CoverFlowNowPlayingPill.vue`.
+
 ## [0.10.8] - 2026-12-09
 
 ### Changed

@@ -1,9 +1,52 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildLayoutConfigFromSettings,
   computeCoverTransform,
+  computeInspectCameraFraming,
   computeVisibleWindow,
   DEFAULT_LAYOUT_CONFIG,
 } from "@/helpers/coverflow/layout";
+import { DEFAULT_SETTINGS, type CoverDensity } from "@/plugins/settings";
+
+interface Point2D {
+  x: number;
+  z: number;
+}
+
+function getCoverSegmentXZ(delta: number, config = DEFAULT_LAYOUT_CONFIG): [Point2D, Point2D] {
+  const t = computeCoverTransform(delta, 0, 0, config);
+  const halfW = 1.1 * t.scale;
+  const dx = halfW * Math.cos(t.rotationY);
+  const dz = -halfW * Math.sin(t.rotationY);
+  return [
+    { x: t.x - dx, z: t.z - dz },
+    { x: t.x + dx, z: t.z + dz },
+  ];
+}
+
+function orient2d(a: Point2D, b: Point2D, c: Point2D): number {
+  return (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x);
+}
+
+function segmentsIntersectXZ(a1: Point2D, a2: Point2D, b1: Point2D, b2: Point2D): boolean {
+  const eps = 1e-6;
+  const o1 = orient2d(a1, a2, b1);
+  const o2 = orient2d(a1, a2, b2);
+  const o3 = orient2d(b1, b2, a1);
+  const o4 = orient2d(b1, b2, a2);
+  if (o1 * o2 <= eps && o3 * o4 <= eps) {
+    const aMinX = Math.min(a1.x, a2.x) - eps;
+    const aMaxX = Math.max(a1.x, a2.x) + eps;
+    const bMinX = Math.min(b1.x, b2.x) - eps;
+    const bMaxX = Math.max(b1.x, b2.x) + eps;
+    const aMinZ = Math.min(a1.z, a2.z) - eps;
+    const aMaxZ = Math.max(a1.z, a2.z) + eps;
+    const bMinZ = Math.min(b1.z, b2.z) - eps;
+    const bMaxZ = Math.max(b1.z, b2.z) + eps;
+    return aMaxX >= bMinX && bMaxX >= aMinX && aMaxZ >= bMinZ && bMaxZ >= aMinZ;
+  }
+  return false;
+}
 
 describe("coverflow layout helper", () => {
   it("places the centered cover facing forward at full brightness and zero blur", () => {
@@ -66,5 +109,72 @@ describe("coverflow layout helper", () => {
     expect(computeVisibleWindow(0, 50, 7)).toEqual({ start: 0, end: 7 });
     expect(computeVisibleWindow(25.2, 50, 7)).toEqual({ start: 18, end: 32 });
     expect(computeVisibleWindow(49, 50, 7)).toEqual({ start: 42, end: 49 });
+  });
+
+  it("prevents adjacent covers from intersecting across slow transitions in all density and tilt presets", () => {
+    const densities: CoverDensity[] = ["compact", "balanced", "spacious"];
+    const tilts = [30, 58, 75];
+
+    for (const coverDensity of densities) {
+      for (const coverTiltDeg of tilts) {
+        const config = buildLayoutConfigFromSettings({
+          ...DEFAULT_SETTINGS,
+          coverDensity,
+          coverTiltDeg,
+        });
+        for (let step = 0; step <= 50; step++) {
+          const t = step / 50;
+          const [a1, a2] = getCoverSegmentXZ(t - 1, config);
+          const [b1, b2] = getCoverSegmentXZ(t, config);
+          expect(
+            segmentsIntersectXZ(a1, a2, b1, b2),
+            `intersection at density=${coverDensity}, tilt=${coverTiltDeg}, t=${t}`,
+          ).toBe(false);
+        }
+      }
+    }
+  });
+
+  it("centers cover (or combined cover and protruding disc) in the available left inspect area", () => {
+    const baseParams = {
+      viewportWidth: 1440,
+      aspect: 1440 / 900,
+      fovDeg: 40,
+      baseZ: 6.5,
+      centerZ: DEFAULT_LAYOUT_CONFIG.centerZ,
+      centerScale: DEFAULT_LAYOUT_CONFIG.centerScale,
+      coverSize: 2.2,
+      discSize: 2.2 * 0.95,
+      discSlideX: 0.28 * 2.2,
+    };
+
+    const coverOnly = computeInspectCameraFraming({
+      ...baseParams,
+      isDiscVisible: false,
+    });
+    const withDisc = computeInspectCameraFraming({
+      ...baseParams,
+      isDiscVisible: true,
+    });
+
+    const tanHalfFov = Math.tan((baseParams.fovDeg * Math.PI) / 360);
+    const panelRightSpanPx = 484; // xl >= 1280px
+    const expectedCenterNdcX = -panelRightSpanPx / baseParams.viewportWidth;
+
+    // Cover center at x = 0 projects onto expectedCenterNdcX
+    const halfFrustumCoverOnly =
+      (coverOnly.cameraZ - baseParams.centerZ) * tanHalfFov * baseParams.aspect;
+    const projectedCoverCenterNdc = (0 - coverOnly.cameraX) / halfFrustumCoverOnly;
+    expect(projectedCoverCenterNdc).toBeCloseTo(expectedCenterNdcX, 5);
+
+    // Combined sleeve + protruding disc midpoint projects onto expectedCenterNdcX
+    const leftX = -baseParams.centerScale * (baseParams.coverSize / 2);
+    const rightX = baseParams.centerScale * (baseParams.discSlideX + baseParams.discSize / 2);
+    const subjectCenterX = (leftX + rightX) / 2;
+    const halfFrustumWithDisc =
+      (withDisc.cameraZ - baseParams.centerZ) * tanHalfFov * baseParams.aspect;
+    const projectedSubjectNdc = (subjectCenterX - withDisc.cameraX) / halfFrustumWithDisc;
+    expect(projectedSubjectNdc).toBeCloseTo(expectedCenterNdcX, 5);
+    expect(withDisc.cameraX).toBeGreaterThan(coverOnly.cameraX);
   });
 });

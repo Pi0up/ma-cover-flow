@@ -121,8 +121,14 @@ export function computeCoverTransform(
     };
   }
 
-  // Smooth blend between center showcase (|delta| = 0) and side stack (|delta| >= 1)
+  // Smooth blend for optical/scale properties between center (|delta| = 0) and side stack (|delta| >= 1)
   const sideFactor = smoothstep(0, 1, absDelta);
+  const unitDelta = Math.min(1, absDelta);
+  // Concave X separation + earlier rotation/depth transition prevents neighboring covers from clipping
+  // through each other during slow scrolling between adjacent albums
+  const xFactor = Math.sin(unitDelta * Math.PI * 0.5);
+  const rotFactor = smoothstep(0, 0.72, absDelta);
+  const zFactor = smoothstep(0, 0.85, absDelta);
   const extraSteps = Math.max(0, absDelta - 1);
 
   const inspectClamped = clamp(inspectProgress, 0, 1);
@@ -137,17 +143,17 @@ export function computeCoverTransform(
   const depthPush =
     inspectClamped * sideFactor * -0.95 + standbyClamped * sideFactor * -1.45 * recessionScale;
 
-  const x =
-    sign * (sideFactor * config.centerOffset + extraSteps * config.sideSpacing + spreadBoost);
-  const z =
-    config.centerZ * (1 - sideFactor) +
-    config.sideDepth * sideFactor -
-    extraSteps * 0.08 +
-    depthPush;
-  const rotationY = -sign * config.sideAngleRad * sideFactor;
+  const rotationY = -sign * config.sideAngleRad * rotFactor;
   const standbyHeroLift = (1 - sideFactor) * standbyClamped * 0.06;
   const scale =
     config.centerScale * (1 - sideFactor) + config.sideScale * sideFactor + standbyHeroLift;
+
+  const transitionArc = Math.sin(unitDelta * Math.PI);
+  const minSafeX = (1.1 * scale * Math.cos(Math.abs(rotationY)) + 0.05) * transitionArc;
+  const baseX = xFactor * config.centerOffset + extraSteps * config.sideSpacing + spreadBoost;
+  const x = sign * Math.max(baseX, minSafeX);
+  const z =
+    config.centerZ * (1 - zFactor) + config.sideDepth * zFactor - extraSteps * 0.08 + depthPush;
 
   // Luminance falloff along depth + stronger dimming during inspect or ambient standby
   const dimScale = clamp(config.dimScale, 0, 1);
@@ -200,4 +206,65 @@ export function computeVisibleWindow(
   const start = clamp(center - visibleRadius, 0, totalItems - 1);
   const end = clamp(center + visibleRadius, 0, totalItems - 1);
   return { start, end };
+}
+
+export interface InspectCameraFramingParams {
+  viewportWidth: number;
+  aspect: number;
+  fovDeg: number;
+  baseZ: number;
+  centerZ: number;
+  centerScale: number;
+  coverSize: number;
+  discSize: number;
+  discSlideX: number;
+  isDiscVisible: boolean;
+}
+
+export interface InspectCameraFraming {
+  cameraX: number;
+  cameraZ: number;
+}
+
+/**
+ * Computes the desktop inspect camera position so the active sleeve (or combined sleeve + protruding disc)
+ * is optically centered inside the free left viewport region beside `CoverFlowTrackPanel`.
+ */
+export function computeInspectCameraFraming(
+  params: InspectCameraFramingParams,
+): InspectCameraFraming {
+  const {
+    viewportWidth,
+    aspect,
+    fovDeg,
+    baseZ,
+    centerZ,
+    centerScale,
+    coverSize,
+    discSize,
+    discSlideX,
+    isDiscVisible,
+  } = params;
+  const safeWidth = Math.max(1, viewportWidth);
+  const safeAspect = Math.max(0.5, aspect);
+  // Matches CoverFlowTrackPanel desktop layout: right-6 (24px) + md:340 / lg:420 / xl:460
+  const panelRightSpanPx = safeWidth >= 1280 ? 484 : safeWidth >= 1024 ? 444 : 364;
+  const availFraction = clamp((safeWidth - panelRightSpanPx) / safeWidth, 0.35, 0.9);
+  const targetNdcX = -panelRightSpanPx / safeWidth;
+
+  const leftX = -centerScale * (coverSize / 2);
+  const coverRightX = centerScale * (coverSize / 2);
+  const discRightX = isDiscVisible ? centerScale * (discSlideX + discSize / 2) : coverRightX;
+  const rightX = Math.max(coverRightX, discRightX);
+  const subjectCenterX = (leftX + rightX) / 2;
+  const subjectWidth = rightX - leftX;
+
+  const tanHalfFov = Math.tan((fovDeg * Math.PI) / 360);
+  const requiredHalfFrustumW = subjectWidth / 2 / (0.72 * availFraction);
+  const minZForFit = centerZ + requiredHalfFrustumW / (tanHalfFov * safeAspect);
+  const cameraZ = Math.max(baseZ - 0.35, minZForFit);
+
+  const halfFrustumW = (cameraZ - centerZ) * tanHalfFov * safeAspect;
+  const cameraX = subjectCenterX - targetNdcX * halfFrustumW;
+  return { cameraX, cameraZ };
 }
