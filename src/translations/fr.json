@@ -126,7 +126,8 @@
     },
     "visuals": {
       "disc_mode": "Disque en lecture",
-      "disc_mode_desc": "Fait sortir et tourner un Vinyle ou un CD derrière la pochette en cours de lecture",
+      "disc_mode_desc": "Détecte automatiquement Vinyle ou CD via les métadonnées de l'album, ou force un support fixe",
+      "disc_mode_auto": "Auto",
       "disc_mode_vinyl": "Vinyle",
       "disc_mode_cd": "CD",
       "disc_mode_off": "Désactivé",

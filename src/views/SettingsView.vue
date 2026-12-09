@@ -418,6 +418,7 @@ const router = useRouter();
 const { t } = useI18n();
 
 const discModeOptions = computed<Array<{ value: DiscMode; label: string }>>(() => [
+  { value: "auto", label: t("settings.visuals.disc_mode_auto") },
   { value: "vinyl", label: t("settings.visuals.disc_mode_vinyl") },
   { value: "cd", label: t("settings.visuals.disc_mode_cd") },
   { value: "off", label: t("settings.visuals.disc_mode_off") },

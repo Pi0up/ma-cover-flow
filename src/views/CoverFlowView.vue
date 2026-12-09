@@ -222,6 +222,7 @@ const effectiveAmbientStyle = computed<Record<string, string>>(() => {
 
 const scene = useCoverFlowScene({
   albums: library.albums,
+  tracksCache: library.tracksCache,
   scrollPosition: physics.scrollPosition,
   isInspecting,
   isStandby: standby.isStandby,

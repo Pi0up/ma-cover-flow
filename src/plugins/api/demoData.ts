@@ -15,6 +15,7 @@ interface DemoAlbumSeed {
   name: string;
   artist: string;
   year: number;
+  version?: string;
   favorite: boolean;
   palette: [string, string, string];
   motif: "vinyl" | "horizon" | "prism" | "grid" | "eclipse" | "wave";
@@ -28,6 +29,7 @@ const DEMO_SEEDS: DemoAlbumSeed[] = [
     name: "Midnight Analog",
     artist: "Clara Voss",
     year: 2024,
+    version: "Vinyl Edition",
     favorite: true,
     palette: ["#0f172a", "#1d4ed8", "#38bdf8"],
     motif: "eclipse",
@@ -99,6 +101,7 @@ const DEMO_SEEDS: DemoAlbumSeed[] = [
     name: "Monolith Sessions",
     artist: "Bram Vermeer",
     year: 2021,
+    version: "CD Master",
     favorite: false,
     palette: ["#18181b", "#52525b", "#e4e4e7"],
     motif: "grid",
@@ -467,7 +470,7 @@ export const DEMO_ALBUMS: Album[] = DEMO_SEEDS.map((seed, index) => {
     item_id: seed.id,
     provider: "library",
     name: seed.name,
-    version: "",
+    version: seed.version ?? "",
     sort_name: seed.name.toLowerCase(),
     uri: `library://album/${seed.id}`,
     media_type: MediaType.ALBUM,

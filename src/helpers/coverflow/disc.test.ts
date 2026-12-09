@@ -8,6 +8,7 @@ import {
   createInitialDiscState,
   findActiveAlbumIndex,
   isAlbumActiveOnPlayer,
+  resolveDiscType,
   stepDiscPhysics,
   VINYL_ANGULAR_VELOCITY,
   VINYL_REALISTIC_ANGULAR_VELOCITY,
@@ -15,8 +16,9 @@ import {
 import { MediaType, PlaybackState } from "@/plugins/api/interfaces";
 import { makeAlbum } from "../../../tests/fixtures/album";
 import { makePlayer } from "../../../tests/fixtures/player";
+import { makeTrack } from "../../../tests/fixtures/track";
 
-describe("coverflow disc physics helper", () => {
+describe("coverflow disc physics and auto-detection helper", () => {
   it("matches active album on player during playing or paused states only", () => {
     const album = makeAlbum({ name: "Midnight Analog" });
     const playingPlayer = makePlayer({
@@ -47,9 +49,67 @@ describe("coverflow disc physics helper", () => {
     expect(findActiveAlbumIndex(list, idlePlayer, null)).toBe(-1);
   });
 
+  it("auto-detects Vinyl vs CD using explicit cues, release era, duration, and DISCART", () => {
+    // 1. Explicit version/path cues override era and DISCART
+    const vinylReissue = makeAlbum({ year: 1998, version: "2LP Vinyl Edition" });
+    expect(resolveDiscType({ discMode: "auto", album: vinylReissue, hasDiscArt: true })).toBe(
+      "vinyl",
+    );
+
+    const cdRemaster = makeAlbum({
+      year: 1974,
+      provider_mappings: [
+        {
+          item_id: "/music/Miles/1974 [SHM-CD]/",
+          provider_domain: "filesystem_local",
+          provider_instance: "fs_1",
+          available: true,
+        },
+      ],
+    });
+    expect(resolveDiscType({ discMode: "auto", album: cdRemaster, hasDiscArt: false })).toBe("cd");
+
+    // 2. Historical release era
+    const classicVinyl = makeAlbum({ year: 1974, version: "" });
+    expect(resolveDiscType({ discMode: "auto", album: classicVinyl, hasDiscArt: true })).toBe(
+      "vinyl",
+    );
+
+    const ninetiesCd = makeAlbum({ year: 1997, version: "" });
+    expect(resolveDiscType({ discMode: "auto", album: ninetiesCd, hasDiscArt: false })).toBe("cd");
+
+    // 3. Single-disc duration > 52 min -> CD
+    const longModernAlbum = makeAlbum({ year: 2024, version: "" });
+    const longTracks = Array.from({ length: 12 }, (_, idx) =>
+      makeTrack({ item_id: `t-${idx}`, duration: 300, disc_number: 1 }),
+    );
+    expect(
+      resolveDiscType({
+        discMode: "auto",
+        album: longModernAlbum,
+        albumTracks: longTracks,
+        hasDiscArt: false,
+      }),
+    ).toBe("cd");
+
+    // 4. Modern album with DISCART -> CD; without DISCART -> Vinyl fallback
+    const modernAlbum = makeAlbum({ year: 2024, version: "" });
+    expect(resolveDiscType({ discMode: "auto", album: modernAlbum, hasDiscArt: true })).toBe("cd");
+    expect(resolveDiscType({ discMode: "auto", album: modernAlbum, hasDiscArt: false })).toBe(
+      "vinyl",
+    );
+
+    // Manual overrides & off
+    expect(resolveDiscType({ discMode: "vinyl", album: ninetiesCd, hasDiscArt: true })).toBe(
+      "vinyl",
+    );
+    expect(resolveDiscType({ discMode: "cd", album: classicVinyl, hasDiscArt: false })).toBe("cd");
+    expect(resolveDiscType({ discMode: "off", album: modernAlbum, hasDiscArt: true })).toBeNull();
+  });
+
   it("ejects and spins when centered & playing, stops spinning when paused, and retracts when inspecting or off", () => {
     const vinylPlay = computeDiscTarget({
-      discMode: "vinyl",
+      resolvedDiscType: "vinyl",
       isPlayingAlbumCentered: true,
       centerDeltaAbs: 0,
       isInspecting: false,
@@ -60,7 +120,7 @@ describe("coverflow disc physics helper", () => {
     expect(vinylPlay.targetAngularVelocity).toBeCloseTo(VINYL_ANGULAR_VELOCITY);
 
     const cdPlay = computeDiscTarget({
-      discMode: "cd",
+      resolvedDiscType: "cd",
       isPlayingAlbumCentered: true,
       centerDeltaAbs: 0.05,
       isInspecting: false,
@@ -71,7 +131,7 @@ describe("coverflow disc physics helper", () => {
     expect(cdPlay.targetAngularVelocity).toBeCloseTo(CD_ANGULAR_VELOCITY);
 
     const paused = computeDiscTarget({
-      discMode: "vinyl",
+      resolvedDiscType: "vinyl",
       isPlayingAlbumCentered: true,
       centerDeltaAbs: 0,
       isInspecting: false,
@@ -82,7 +142,7 @@ describe("coverflow disc physics helper", () => {
     expect(paused.targetAngularVelocity).toBe(0);
 
     const inspecting = computeDiscTarget({
-      discMode: "vinyl",
+      resolvedDiscType: "vinyl",
       isPlayingAlbumCentered: true,
       centerDeltaAbs: 0,
       isInspecting: true,
@@ -93,7 +153,7 @@ describe("coverflow disc physics helper", () => {
     expect(inspecting.targetAngularVelocity).toBe(0);
 
     const disabled = computeDiscTarget({
-      discMode: "off",
+      resolvedDiscType: null,
       isPlayingAlbumCentered: true,
       centerDeltaAbs: 0,
       isInspecting: false,
@@ -107,7 +167,6 @@ describe("coverflow disc physics helper", () => {
     let state = createInitialDiscState();
     const playTarget = { targetEject: 1, targetAngularVelocity: VINYL_ANGULAR_VELOCITY };
 
-    // Simulate 1.2s of play
     for (let i = 0; i < 60; i++) {
       state = stepDiscPhysics(state, playTarget, 0.02);
     }
@@ -115,7 +174,6 @@ describe("coverflow disc physics helper", () => {
     expect(state.angularVelocity).toBeGreaterThan(VINYL_ANGULAR_VELOCITY * 0.9);
     expect(state.rotationRad).toBeGreaterThan(0);
 
-    // Pause: disc stays ejected while angular velocity coasts smoothly toward 0
     const pauseTarget = { targetEject: 1, targetAngularVelocity: 0 };
     const afterOneStep = stepDiscPhysics(state, pauseTarget, 0.02);
     expect(afterOneStep.angularVelocity).toBeGreaterThan(0);
@@ -130,7 +188,7 @@ describe("coverflow disc physics helper", () => {
 
   it("uses true 33.3 RPM for realistic vinyl and radial motion blur for realistic CD", () => {
     const realisticVinyl = computeDiscTarget({
-      discMode: "vinyl",
+      resolvedDiscType: "vinyl",
       discSpinStyle: "realistic",
       isPlayingAlbumCentered: true,
       centerDeltaAbs: 0,
@@ -142,7 +200,7 @@ describe("coverflow disc physics helper", () => {
     expect(realisticVinyl.targetAngularVelocity).toBeGreaterThan(VINYL_ANGULAR_VELOCITY * 2);
 
     const realisticCd = computeDiscTarget({
-      discMode: "cd",
+      resolvedDiscType: "cd",
       discSpinStyle: "realistic",
       isPlayingAlbumCentered: true,
       centerDeltaAbs: 0,
@@ -164,10 +222,8 @@ describe("coverflow disc physics helper", () => {
     const coverSize = 2.2;
     const discSize = coverSize * 0.95;
 
-    // Retracted inside sleeve -> fully clipped (clip UV > 1)
     expect(computeDiscReflectionClipUv(0, coverSize, discSize)).toBeGreaterThan(1);
 
-    // Ejected by 40% of cover width -> only protruding ~39.5% right arc remains visible
     const clipUv = computeDiscReflectionClipUv(coverSize * 0.4, coverSize, discSize);
     expect(clipUv).toBeGreaterThan(0.58);
     expect(clipUv).toBeLessThan(0.63);

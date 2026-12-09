@@ -126,7 +126,8 @@
     },
     "visuals": {
       "disc_mode": "Playing disc",
-      "disc_mode_desc": "Show a spinning Vinyl or CD sliding out of the active playing album cover",
+      "disc_mode_desc": "Auto-detect Vinyl vs CD from album metadata, or force a fixed disc format",
+      "disc_mode_auto": "Auto",
       "disc_mode_vinyl": "Vinyl",
       "disc_mode_cd": "CD",
       "disc_mode_off": "Off",

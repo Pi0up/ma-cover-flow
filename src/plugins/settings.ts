@@ -3,7 +3,7 @@ import { SortField } from "@/plugins/api/interfaces";
 
 export type CoverDensity = "compact" | "balanced" | "spacious";
 export type LanguagePreference = "auto" | "en" | "fr";
-export type DiscMode = "vinyl" | "cd" | "off";
+export type DiscMode = "auto" | "vinyl" | "cd" | "off";
 export type DiscSpinStyle = "calm" | "realistic";
 
 export interface CoverFlowSettings {
@@ -45,7 +45,7 @@ export const DEFAULT_SETTINGS: CoverFlowSettings = {
   standbyRecessionStrength: 100,
   standbyAmbientOpacity: 40,
 
-  discMode: "vinyl",
+  discMode: "auto",
   discSpinStyle: "calm",
   useDiscArt: true,
   reflectionIntensity: 48,
@@ -76,7 +76,7 @@ function isLanguagePreference(value: unknown): value is LanguagePreference {
 }
 
 function isDiscMode(value: unknown): value is DiscMode {
-  return value === "vinyl" || value === "cd" || value === "off";
+  return value === "auto" || value === "vinyl" || value === "cd" || value === "off";
 }
 
 function isDiscSpinStyle(value: unknown): value is DiscSpinStyle {

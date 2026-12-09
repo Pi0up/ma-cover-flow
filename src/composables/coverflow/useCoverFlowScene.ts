@@ -12,6 +12,7 @@ import {
   computeDiscTarget,
   createInitialDiscState,
   findActiveAlbumIndex,
+  resolveDiscType,
   stepDiscPhysics,
   type DiscPhysicsState,
 } from "@/helpers/coverflow/disc";
@@ -28,7 +29,7 @@ import {
   DEFAULT_LAYOUT_CONFIG,
 } from "@/helpers/coverflow/layout";
 import { api } from "@/plugins/api";
-import type { Album } from "@/plugins/api/interfaces";
+import type { Album, Track } from "@/plugins/api/interfaces";
 import { settings } from "@/plugins/settings";
 import { activePlayer, activePlayerQueue } from "@/plugins/store";
 
@@ -47,6 +48,7 @@ interface TextureCacheEntry {
 
 export interface CoverFlowSceneOptions {
   albums: Ref<Album[]>;
+  tracksCache?: Ref<Record<string, Track[]>>;
   scrollPosition: Ref<number>;
   isInspecting: Ref<boolean>;
   isStandby: Ref<boolean>;
@@ -542,9 +544,22 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
     const ownerAlbum = ownerIndex >= 0 ? list[ownerIndex] : undefined;
     const ownerDelta = ownerIndex >= 0 ? ownerIndex - scrollPos : Infinity;
     const isPlayingAlbumCentered = playingAlbumIndex >= 0 && playingAlbumIndex === ownerIndex;
+    const currentTrack = queue?.current_item?.media_item ?? null;
+    const discUrl =
+      ownerAlbum && settings.useDiscArt
+        ? getAlbumDiscArtUrl(ownerAlbum, currentTrack, api.baseUrl, 512)
+        : "";
+    const ownerTracks = ownerAlbum ? options.tracksCache?.value[ownerAlbum.uri] : undefined;
+    const resolvedDiscType = resolveDiscType({
+      discMode: settings.discMode,
+      album: ownerAlbum,
+      currentTrack,
+      albumTracks: ownerTracks,
+      hasDiscArt: Boolean(discUrl),
+    });
 
     const discTarget = computeDiscTarget({
-      discMode: settings.discMode,
+      resolvedDiscType,
       discSpinStyle: settings.discSpinStyle,
       isPlayingAlbumCentered,
       centerDeltaAbs: Math.abs(ownerDelta),
@@ -605,7 +620,7 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
 
     // Position and shade the spinning Vinyl / CD disc strictly in its owning album's 3D sleeve frame
     if (discGroup && discMesh && discReflectionMesh) {
-      if (discState.ejectProgress > 0.01 && ownerAlbum && settings.discMode !== "off") {
+      if (discState.ejectProgress > 0.01 && ownerAlbum && resolvedDiscType !== null) {
         const ownerTransform = computeCoverTransform(
           ownerDelta,
           inspectProgress,
@@ -613,7 +628,7 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
           activeConfig,
           activeRightClearance,
         );
-        const modeVal = settings.discMode === "cd" ? 1 : 0;
+        const modeVal = resolvedDiscType === "cd" ? 1 : 0;
 
         if (activeDiscAlbumUri !== ownerAlbum.uri) {
           activeDiscAlbumUri = ownerAlbum.uri;
@@ -622,9 +637,6 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
           discReflectionMesh.material.uniforms.uLabelMap.value = coverTex;
         }
 
-        const discUrl = settings.useDiscArt
-          ? getAlbumDiscArtUrl(ownerAlbum, queue?.current_item?.media_item, api.baseUrl, 512)
-          : "";
         if (discUrl !== activeDiscArtUrl) {
           activeDiscArtUrl = discUrl;
           const discTex = requestDiscArtTexture(discUrl);
@@ -663,7 +675,7 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
         const realismVal = settings.discSpinStyle === "realistic" ? 1 : 0;
         const spinBlurVal = computeDiscSpinBlur(
           discState.angularVelocity,
-          settings.discMode,
+          resolvedDiscType,
           settings.discSpinStyle,
         );
 

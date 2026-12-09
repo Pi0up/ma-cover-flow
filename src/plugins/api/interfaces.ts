@@ -83,10 +83,20 @@ export interface MediaItemImage {
   proxy_id?: string | null;
 }
 
+export interface ProviderMapping {
+  item_id: string;
+  provider_domain: string;
+  provider_instance: string;
+  available: boolean;
+  details?: string | null;
+  url?: string | null;
+}
+
 export interface MediaItemMetadata {
   description?: string | null;
   genres?: string[] | null;
   label?: string | null;
+  release_date?: string | null;
   images?: MediaItemImage[] | null;
 }
 
@@ -105,6 +115,7 @@ export interface ItemMapping {
 export interface MediaItem extends ItemMapping {
   favorite: boolean;
   metadata: MediaItemMetadata;
+  provider_mappings?: ProviderMapping[];
   timestamp_added?: number;
 }
 
