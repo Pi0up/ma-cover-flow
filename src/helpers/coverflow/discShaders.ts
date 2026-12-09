@@ -249,7 +249,7 @@ export const DISC_REFLECTION_FRAGMENT_SHADER = `
     vec2 mirrorUv = vec2(vUv.x, (1.0 - vUv.y) * 0.6699 - 0.0263);
 
     // Soft frosted-floor blur matching the album cover reflection without dark edge fringing
-    float rBlur = 0.016 + (1.0 - vUv.y) * 0.016;
+    float rBlur = 0.013 + (1.0 - vUv.y) * 0.014;
     float d = rBlur * 0.7071;
 
     vec4 s0 = evaluateDisc(mirrorUv, uMode, uRotation, uHasDiscArt, uRimColor, uDiscColor, uRealism, uSpinBlur);
@@ -265,12 +265,12 @@ export const DISC_REFLECTION_FRAGMENT_SHADER = `
     if (blurredAlpha <= 0.004) discard;
     vec3 discRgb = premulRgb / blurredAlpha;
 
-    // Subdued shadowless floor reflection matching the album sleeve reflection
-    float fade = pow(clamp(vUv.y, 0.0, 1.0), 2.25) * 0.72;
+    // Balanced shadowless floor reflection matching the album sleeve reflection
+    float fade = pow(clamp(vUv.y, 0.0, 1.0), 1.65);
     float lightEnergy = max(discRgb.r, max(discRgb.g, discRgb.b));
-    float shadowlessMask = smoothstep(0.02, 0.24, lightEnergy);
+    float shadowlessMask = smoothstep(0.015, 0.12, lightEnergy);
     float alpha = blurredAlpha * sleeveOccMask * fade * uOpacity * shadowlessMask;
     if (alpha <= 0.003) discard;
-    gl_FragColor = vec4(discRgb * 0.48, alpha);
+    gl_FragColor = vec4(discRgb * 0.72, alpha);
   }
 `;

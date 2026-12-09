@@ -172,16 +172,16 @@ const REFLECTION_FRAGMENT_SHADER = `
     vec2 sampleUv = vec2(vUv.x, (1.0 - vUv.y) * 0.6364);
 
     // Progressive frosted-floor blur that softens further away from the sleeve
-    float floorBlur = 0.022 + (1.0 - vUv.y) * 0.022 + uBlur * 0.026;
+    float floorBlur = 0.016 + (1.0 - vUv.y) * 0.018 + uBlur * 0.024;
     vec4 tex = sampleFloorBlur(uMap, sampleUv, floorBlur);
 
-    // Subdued floor reflection without any dark drop shadow over the ambient backdrop
-    float fade = pow(clamp(vUv.y, 0.0, 1.0), 2.25) * 0.72;
+    // Balanced floor reflection: dimmer than the cover, clearly responsive up to 100%, with zero drop shadow
+    float fade = pow(clamp(vUv.y, 0.0, 1.0), 1.65);
     float lightEnergy = max(tex.r, max(tex.g, tex.b));
-    float shadowlessMask = smoothstep(0.02, 0.24, lightEnergy);
+    float shadowlessMask = smoothstep(0.015, 0.12, lightEnergy);
     float alpha = fade * uOpacity * tex.a * shadowlessMask;
     if (alpha <= 0.003) discard;
-    gl_FragColor = vec4(tex.rgb * 0.48, alpha);
+    gl_FragColor = vec4(tex.rgb * 0.72, alpha);
   }
 `;
 
