@@ -21,7 +21,7 @@
       class="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-[#050608] via-[#050608]/75 to-transparent"
     />
 
-    <!-- Top Minimal HUD (fades completely in ambient standby) -->
+    <!-- Fixed Top Minimal App Bar (navigation/tools fade in idle/standby while active album metadata remains legible) -->
     <CoverFlowHudTop
       ref="hudTopRef"
       :total-count="library.totalCount.value"
@@ -35,18 +35,26 @@
       :fullscreen-supported="isFullscreenSupported"
       :dimmed="settings.autoDimHud && hudDimmed && !isInspecting"
       :standby="standby.isStandby.value"
+      :album="activeAlbum"
+      :caption-hidden="isInspecting || !scene.webglAvailable.value"
+      :playing-track-title="
+        settings.standbyShowPlayingTrack ? (activePlayer?.current_media?.title ?? null) : null
+      "
+      :is-playing="activePlayer?.playback_state === PlaybackState.PLAYING"
       @back="navigateBack"
       @open-settings="navigateSettings"
       @select-sort="onSelectSort"
       @toggle-favorites="onToggleFavorites"
       @toggle-follow-playback="onToggleFollowPlayback"
       @toggle-fullscreen="onToggleFullscreen"
+      @play-album="(album) => library.playAlbum(album)"
+      @inspect-album="openInspect"
       @update:search-query="(val) => (library.searchQuery.value = val)"
       @update:interaction-open="(open) => (hudInteractionOpen = open)"
     />
 
-    <!-- WebGL Cover Flow Stage -->
-    <div class="relative flex-1">
+    <!-- WebGL Cover Flow Stage (fills available height between top app bar and bottom of page) -->
+    <div class="relative min-h-0 flex-1">
       <CoverFlowCanvas
         :webgl-available="scene.webglAvailable.value"
         :context-lost="scene.contextLost.value"
@@ -78,19 +86,6 @@
         </button>
       </div>
     </div>
-
-    <!-- Centered Album Caption (simplifies gracefully to pure typography + playing track in standby) -->
-    <CoverFlowAlbumCaption
-      :album="activeAlbum"
-      :hidden="isInspecting || !scene.webglAvailable.value"
-      :standby="standby.isStandby.value"
-      :playing-track-title="
-        settings.standbyShowPlayingTrack ? (activePlayer?.current_media?.title ?? null) : null
-      "
-      :is-playing="activePlayer?.playback_state === PlaybackState.PLAYING"
-      @play="(album) => library.playAlbum(album)"
-      @inspect="openInspect"
-    />
 
     <!-- Glassmorphism Tracklist Side Panel / Mobile Bottom Sheet -->
     <CoverFlowTrackPanel
@@ -135,7 +130,6 @@ import { useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { useFullscreen, usePreferredReducedMotion } from "@vueuse/core";
 import { toast } from "vue-sonner";
-import CoverFlowAlbumCaption from "@components/coverflow/CoverFlowAlbumCaption.vue";
 import CoverFlowCanvas from "@components/coverflow/CoverFlowCanvas.vue";
 import CoverFlowHudTop from "@components/coverflow/CoverFlowHudTop.vue";
 import CoverFlowNowPlayingPill from "@components/coverflow/CoverFlowNowPlayingPill.vue";

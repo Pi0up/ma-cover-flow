@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.10
+
+- Moved active album metadata (album title, artist/year, playing track in standby, and compact Play / Tracklist icon buttons) into the center of the fixed top app bar (`CoverFlowHudTop.vue`), freeing the entire 3D stage below for unobstructed cover browsing.
+- Sized the WebGL Cover Flow stage to span between the fixed top app bar and the bottom of the page while keeping the bottom scrubber and Now Playing module floating over the stage.
+- Made cover height responsive to available stage height (`computeResponsiveCameraZ`) across desktop, widescreen, and mobile portrait viewports.
+
 ## 0.10.9
 
 - Enhanced the fallback Compact Disc shader (`discShaders.ts`) with alias-free concentric striations, richer multicolor prismatic diffraction, and clearly visible rotation cues in both Calm and Realistic spin modes.

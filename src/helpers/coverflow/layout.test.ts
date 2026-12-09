@@ -3,6 +3,7 @@ import {
   buildLayoutConfigFromSettings,
   computeCoverTransform,
   computeInspectCameraFraming,
+  computeResponsiveCameraZ,
   computeVisibleWindow,
   DEFAULT_LAYOUT_CONFIG,
 } from "@/helpers/coverflow/layout";
@@ -176,5 +177,51 @@ describe("coverflow layout helper", () => {
     const projectedSubjectNdc = (subjectCenterX - withDisc.cameraX) / halfFrustumWithDisc;
     expect(projectedSubjectNdc).toBeCloseTo(expectedCenterNdcX, 5);
     expect(withDisc.cameraX).toBeGreaterThan(coverOnly.cameraX);
+  });
+
+  it("scales cover height proportionally to stage height while clamping narrow portrait viewports", () => {
+    const fovDeg = 40;
+    const coverSize = 2.2;
+    const tanHalfFov = Math.tan((fovDeg * Math.PI) / 360);
+
+    // Wide landscape stage (1440 x 836)
+    const landscapeZ = computeResponsiveCameraZ({
+      aspect: 1440 / 836,
+      fovDeg,
+      centerZ: DEFAULT_LAYOUT_CONFIG.centerZ,
+      centerScale: DEFAULT_LAYOUT_CONFIG.centerScale,
+      coverSize,
+      standbyProgress: 0,
+    });
+    const frustumHeightNormal = 2 * (landscapeZ - DEFAULT_LAYOUT_CONFIG.centerZ) * tanHalfFov;
+    const heroHeightNormal = coverSize * DEFAULT_LAYOUT_CONFIG.centerScale;
+    expect(heroHeightNormal / frustumHeightNormal).toBeCloseTo(0.58, 4);
+
+    // Standby expands hero cover slightly to ~62% of stage height
+    const standbyZ = computeResponsiveCameraZ({
+      aspect: 1280 / 664,
+      fovDeg,
+      centerZ: DEFAULT_LAYOUT_CONFIG.centerZ,
+      centerScale: DEFAULT_LAYOUT_CONFIG.centerScale,
+      coverSize,
+      standbyProgress: 1,
+    });
+    const frustumHeightStandby = 2 * (standbyZ - DEFAULT_LAYOUT_CONFIG.centerZ) * tanHalfFov;
+    const heroHeightStandby = coverSize * (DEFAULT_LAYOUT_CONFIG.centerScale + 0.06);
+    expect(heroHeightStandby / frustumHeightStandby).toBeCloseTo(0.62, 4);
+
+    // Portrait mobile viewport clamps horizontal sleeve coverage to <= 72%
+    const portraitAspect = 390 / 788;
+    const portraitZ = computeResponsiveCameraZ({
+      aspect: portraitAspect,
+      fovDeg,
+      centerZ: DEFAULT_LAYOUT_CONFIG.centerZ,
+      centerScale: DEFAULT_LAYOUT_CONFIG.centerScale,
+      coverSize,
+      standbyProgress: 0,
+    });
+    const frustumWidthPortrait =
+      2 * (portraitZ - DEFAULT_LAYOUT_CONFIG.centerZ) * tanHalfFov * portraitAspect;
+    expect(heroHeightNormal / frustumWidthPortrait).toBeLessThanOrEqual(0.7201);
   });
 });

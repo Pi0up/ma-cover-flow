@@ -27,6 +27,7 @@ import {
   buildLayoutConfigFromSettings,
   computeCoverTransform,
   computeInspectCameraFraming,
+  computeResponsiveCameraZ,
   computeVisibleWindow,
   DEFAULT_LAYOUT_CONFIG,
 } from "@/helpers/coverflow/layout";
@@ -70,7 +71,6 @@ const MAX_PIXEL_RATIO = 2;
 const INSPECT_LERP_SPEED = 7.5;
 const STANDBY_LERP_SPEED = 2.6;
 const CAMERA_FOV = 40;
-const BASE_CAMERA_Z = 6.5;
 const BASE_CAMERA_Y = 0;
 
 const SHARED_VERTEX_SHADER = `
@@ -589,10 +589,16 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
         )
       : 0;
 
-    // Smooth camera framing: centered during browsing, centered inside free left area during tracklist inspect
+    // Smooth responsive camera framing: hero cover scales with vertical stage height
     const aspect = camera.aspect || 1.6;
-    const portraitScale = aspect < 1 ? 1.38 : 1;
-    const baseZ = BASE_CAMERA_Z * portraitScale - standbyProgress * 0.28;
+    const baseZ = computeResponsiveCameraZ({
+      aspect,
+      fovDeg: CAMERA_FOV,
+      centerZ: activeConfig.centerZ,
+      centerScale: activeConfig.centerScale,
+      coverSize: COVER_SIZE,
+      standbyProgress,
+    });
 
     if (options.isMobile.value) {
       camera.position.x = 0;
@@ -799,7 +805,17 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
 
     scene = new THREE.Scene();
     camera = new THREE.PerspectiveCamera(CAMERA_FOV, 16 / 9, 0.1, 40);
-    camera.position.set(0, BASE_CAMERA_Y, BASE_CAMERA_Z);
+    camera.position.set(
+      0,
+      BASE_CAMERA_Y,
+      computeResponsiveCameraZ({
+        aspect: 16 / 9,
+        fovDeg: CAMERA_FOV,
+        centerZ: DEFAULT_LAYOUT_CONFIG.centerZ,
+        centerScale: DEFAULT_LAYOUT_CONFIG.centerScale,
+        coverSize: COVER_SIZE,
+      }),
+    );
 
     coverGeometry = new THREE.PlaneGeometry(COVER_SIZE, COVER_SIZE);
     reflectionGeometry = new THREE.PlaneGeometry(COVER_SIZE, REFLECTION_HEIGHT);

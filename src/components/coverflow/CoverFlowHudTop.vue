@@ -1,20 +1,18 @@
 <template>
   <header
-    :class="
-      cn(
-        'pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 px-4 pt-3.5 transition-all ease-out sm:px-6 sm:pt-4',
-        standby
-          ? '-translate-y-3 opacity-0 duration-1000'
-          : dimmed && !searchOpen && !sortMenuOpen
-            ? 'translate-y-0 opacity-35 duration-500 hover:opacity-100'
-            : 'translate-y-0 opacity-100 duration-500',
-      )
-    "
+    class="relative z-20 grid h-14 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-4 sm:h-16 sm:gap-4 sm:px-6"
   >
-    <!-- Left: Tertiary ghost Back link + quiet inline library count (no pill chrome) -->
+    <!-- Left: Tertiary ghost Back link + quiet inline library count (fades in idle/standby) -->
     <div
       :class="
-        cn('flex items-center gap-3', standby ? 'pointer-events-none' : 'pointer-events-auto')
+        cn(
+          'flex min-w-0 items-center gap-3 transition-all ease-out',
+          standby
+            ? 'pointer-events-none -translate-y-2 opacity-0 duration-1000'
+            : dimmed && !searchOpen && !sortMenuOpen
+              ? 'pointer-events-auto translate-y-0 opacity-35 duration-500 hover:opacity-100'
+              : 'pointer-events-auto translate-y-0 opacity-100 duration-500',
+        )
       "
     >
       <button
@@ -27,9 +25,9 @@
         <span class="hidden sm:inline">{{ t("albums.title") }}</span>
       </button>
 
-      <span class="hidden h-3.5 w-px bg-white/12 md:inline-block" aria-hidden="true" />
+      <span class="hidden h-3.5 w-px bg-white/12 lg:inline-block" aria-hidden="true" />
 
-      <div class="hidden items-center gap-2 text-[11px] text-zinc-500 md:inline-flex">
+      <div class="hidden items-center gap-2 text-[11px] text-zinc-500 lg:inline-flex">
         <span
           :class="
             cn(
@@ -44,10 +42,81 @@
       </div>
     </div>
 
-    <!-- Right: Quiet borderless browse tools + hairline divider + tertiary Settings icon -->
+    <!-- Center: Active Album Metadata & Quick Actions (stays legible in the fixed dark app bar) -->
+    <div
+      v-if="album"
+      :class="
+        cn(
+          'flex min-w-0 max-w-[46vw] items-center justify-center gap-2.5 transition-all ease-out sm:max-w-[48vw] lg:max-w-[540px]',
+          captionHidden
+            ? 'pointer-events-none -translate-y-2 opacity-0 duration-300'
+            : 'pointer-events-auto translate-y-0 opacity-100 duration-500',
+        )
+      "
+    >
+      <div class="min-w-0 text-center">
+        <div
+          v-if="standby && playingTrackTitle"
+          class="mb-0.5 flex items-center justify-center gap-1.5"
+        >
+          <Music2 :class="cn('h-3 w-3 shrink-0 text-sky-400', isPlaying && 'animate-pulse')" />
+          <span class="truncate text-[11px] font-medium text-zinc-200">{{
+            playingTrackTitle
+          }}</span>
+        </div>
+        <h1 class="truncate text-xs font-semibold tracking-tight text-white sm:text-sm">
+          {{ album.name }}
+        </h1>
+        <p class="truncate text-[11px] text-zinc-400">
+          <span>{{ artistLabel }}</span>
+          <span v-if="album.year" class="text-zinc-500"> · {{ album.year }}</span>
+        </p>
+      </div>
+
+      <div
+        :class="
+          cn(
+            'flex shrink-0 items-center gap-1.5 overflow-hidden transition-all ease-out',
+            captionHidden || standby
+              ? 'pointer-events-none w-0 opacity-0 duration-700'
+              : 'pointer-events-auto opacity-100 duration-500',
+          )
+        "
+      >
+        <button
+          type="button"
+          class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white text-zinc-950 shadow-md shadow-black/40 transition hover:bg-zinc-200 active:scale-95"
+          :aria-label="t('coverflow.actions.play_album')"
+          :title="t('coverflow.actions.play_album')"
+          @click="emit('playAlbum', album)"
+        >
+          <Play class="h-3 w-3 translate-x-[0.5px] fill-current" />
+        </button>
+
+        <button
+          type="button"
+          class="inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-white/6 text-zinc-200 transition hover:border-white/30 hover:bg-white/14 hover:text-white"
+          :aria-label="t('coverflow.actions.inspect_album')"
+          :title="t('coverflow.actions.inspect_album')"
+          @click="emit('inspectAlbum', album)"
+        >
+          <ListMusic class="h-3.5 w-3.5" />
+        </button>
+      </div>
+    </div>
+    <div v-else />
+
+    <!-- Right: Quiet borderless browse tools + hairline divider + tertiary Settings icon (fades in idle/standby) -->
     <div
       :class="
-        cn('flex items-center gap-1', standby ? 'pointer-events-none' : 'pointer-events-auto')
+        cn(
+          'flex min-w-0 items-center justify-end gap-1 transition-all ease-out',
+          standby
+            ? 'pointer-events-none -translate-y-2 opacity-0 duration-1000'
+            : dimmed && !searchOpen && !sortMenuOpen
+              ? 'pointer-events-auto translate-y-0 opacity-35 duration-500 hover:opacity-100'
+              : 'pointer-events-auto translate-y-0 opacity-100 duration-500',
+        )
       "
     >
       <!-- Expandable search input -->
@@ -211,14 +280,18 @@ import {
   ArrowUpDown,
   Disc3,
   Heart,
+  ListMusic,
   Maximize2,
   Minimize2,
+  Music2,
+  Play,
   Search,
   Settings,
   X,
 } from "@lucide/vue";
+import { formatArtists } from "@/helpers/coverflow/scrubber";
 import { cn } from "@/lib/utils";
-import { SortDirection, SortField } from "@/plugins/api/interfaces";
+import { SortDirection, SortField, type Album } from "@/plugins/api/interfaces";
 import type { ConnectionMode } from "@/plugins/store";
 
 const props = defineProps<{
@@ -233,6 +306,10 @@ const props = defineProps<{
   fullscreenSupported: boolean;
   dimmed: boolean;
   standby: boolean;
+  album?: Album;
+  captionHidden?: boolean;
+  playingTrackTitle?: string | null;
+  isPlaying?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -242,11 +319,14 @@ const emit = defineEmits<{
   toggleFavorites: [];
   toggleFollowPlayback: [];
   toggleFullscreen: [];
+  playAlbum: [album: Album];
+  inspectAlbum: [album: Album];
   "update:searchQuery": [value: string];
   "update:interactionOpen": [open: boolean];
 }>();
 
 const { t } = useI18n();
+const artistLabel = computed(() => (props.album ? formatArtists(props.album) : ""));
 const searchOpen = ref(false);
 const sortMenuOpen = ref(false);
 const searchInput = ref<HTMLInputElement | null>(null);

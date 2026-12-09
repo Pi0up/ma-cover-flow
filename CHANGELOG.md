@@ -5,6 +5,13 @@ All notable changes to `ma-cover-flow` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.10] - 2026-12-09
+
+### Changed
+- Moved active album metadata (track title in standby, album title, artist/year, and compact Play / Tracklist actions) directly into the center of the fixed top app bar (`CoverFlowHudTop.vue`) so the stage below is 100% dedicated to the 3D covers and their reflection without overlapping light sleeves.
+- Made the WebGL stage fill the exact vertical space between the fixed top app bar and the bottom of the viewport (`min-h-0 flex-1` in `CoverFlowView.vue`) while keeping the bottom scrubber and player pill floating cleanly over the lower stage.
+- Scaled cover height dynamically with stage height (`computeResponsiveCameraZ` in `layout.ts` and `useCoverFlowScene.ts`), filling ~58% of stage height (~62% in Ambient Standby) with automatic horizontal fit clamping on portrait screens.
+
 ## [0.10.9] - 2026-12-09
 
 ### Fixed
