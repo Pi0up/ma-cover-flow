@@ -5,6 +5,14 @@ All notable changes to `ma-cover-flow` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0] - 2026-12-09
+
+### Added
+- **Disc rotation style (`Calm` / `Realistic`)** setting in `/settings` (`discSpinStyle`):
+  - **Realistic Vinyl**: true **33⅓ RPM** turntable rotation, organic pressing micro-eccentricity, dynamic anisotropic specular shimmer across grooves, and deeper belt-drive spin-up / coast-down inertia.
+  - **Realistic CD**: high-speed optical rotation with live GPU angular rotational motion blur proportional to real-time angular velocity (resolving smoothly back to crisp detail as the disc decelerates on Pause) and livelier shifting prismatic iridescence.
+- Added unit tests for realistic angular velocities and velocity-driven CD rotational blur (`disc.test.ts`, 33 passing tests total).
+
 ## [0.6.0] - 2026-12-09
 
 ### Added
