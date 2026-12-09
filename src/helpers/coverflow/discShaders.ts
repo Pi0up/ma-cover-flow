@@ -51,48 +51,84 @@ const SHARED_DISC_EVAL = `
     float worldAngle = atan(p.y, p.x);
 
     if (mode < 0.5) {
-      // === VINYL RECORD ===
+      // === PHOTOREALISTIC 12" VINYL RECORD ===
       // Subtle organic pressing eccentricity in realistic mode so 33 1/3 RPM spin feels physical
-      vec2 wobble = vec2(cos(rotation), sin(rotation)) * (0.0024 * realism);
+      vec2 wobble = vec2(cos(rotation), sin(rotation)) * (0.0020 * realism);
       vec2 grooveP = p + wobble;
       float gr = length(grooveP);
       vec2 rotP = rotatePoint(grooveP, rotation);
 
-      float holeMask = smoothstep(0.017, 0.023, r);
-      float labelRadius = 0.172;
-      float labelMask = 1.0 - smoothstep(labelRadius - 0.004, labelRadius + 0.004, gr);
+      float holeMask = smoothstep(0.016, 0.021, r);
+      float labelRadius = 0.168;
+      float labelMask = 1.0 - smoothstep(labelRadius - 0.003, labelRadius + 0.003, gr);
 
-      // Deep black vinyl with concentric microgrooves and track-gap bands
-      float fineGrooves = sin(gr * 340.0) * 0.5 + 0.5;
-      float mediumGrooves = sin(gr * 92.0) * 0.5 + 0.5;
-      float trackBand1 = smoothstep(0.008, 0.0, abs(gr - 0.275));
-      float trackBand2 = smoothstep(0.007, 0.0, abs(gr - 0.365));
-      float trackBand3 = smoothstep(0.007, 0.0, abs(gr - 0.445));
-      float grooveRegion = smoothstep(labelRadius + 0.028, labelRadius + 0.042, gr) * (1.0 - smoothstep(0.472, 0.486, gr));
-      float grooveDepth = (0.35 + 0.65 * fineGrooves) * (0.7 + 0.3 * mediumGrooves) * grooveRegion;
-      grooveDepth *= (1.0 - 0.65 * max(trackBand1, max(trackBand2, trackBand3)));
+      // Authentic vinyl zones:
+      // 1) Dead-wax (run-out) mirror-smooth glossy black PVC around center label (0.168..0.222)
+      // 2) Finely etched microgroove playing surface (0.222..0.478)
+      // 3) Smooth raised outer lead-in rim (0.478..0.496)
+      float grooveZone =
+        smoothstep(0.218, 0.226, gr) * (1.0 - smoothstep(0.476, 0.483, gr));
 
-      // Fixed-studio anisotropic diagonal specular lobes + subtle organic shimmer in realistic mode
-      float shimmer = 1.0 + realism * (0.16 * sin(rotation * 2.0 + gr * 24.0) + 0.08 * cos(rotation * 3.0 - worldAngle * 2.0));
-      float lobePrimary = pow(abs(sin(worldAngle * 2.0 - 0.85)), 7.0) * shimmer;
-      float lobeSecondary = pow(abs(sin(worldAngle * 2.0 + 0.65)), 11.0);
-      float sheen = (lobePrimary * (0.24 + 0.06 * realism) + lobeSecondary * 0.09) * (0.45 + 0.55 * grooveDepth);
-      float rimHighlight = smoothstep(0.482, 0.494, r) * (0.16 + 0.05 * realism);
+      // Crisp narrow glossy inter-track gap bands (silence between tracks)
+      float gap1 = smoothstep(0.0042, 0.0008, abs(gr - 0.282));
+      float gap2 = smoothstep(0.0038, 0.0008, abs(gr - 0.348));
+      float gap3 = smoothstep(0.0040, 0.0008, abs(gr - 0.416));
+      float trackGap = max(gap1, max(gap2, gap3));
 
-      vec3 vinylColor = vec3(0.030, 0.033, 0.040);
-      vinylColor += vec3(0.024) * grooveDepth;
-      vinylColor += vec3(0.92, 0.95, 1.0) * sheen;
-      vinylColor += rimColor * (lobePrimary * 0.20 + rimHighlight * 0.6);
-      vinylColor += vec3(rimHighlight);
+      // Hair-fine multi-frequency concentric microgrooves (no chunky bands)
+      float microA = sin(gr * 1380.0) * 0.5 + 0.5;
+      float microB = sin(gr * 2180.0 + 1.3) * 0.5 + 0.5;
+      float microC = sin(gr * 790.0 + 2.1) * 0.5 + 0.5;
+      // Organic musical-passage density modulation along radius (louder vs quieter passages)
+      float passageDynamics =
+        0.52 +
+        0.26 * sin(gr * 68.0 + 0.4) +
+        0.14 * sin(gr * 173.0 + 1.9) +
+        0.08 * cos(gr * 310.0);
 
-      // Center paper label (uses DISCART if available, otherwise album cover)
-      vec2 labelUv = clamp(rotP * 2.55 + 0.5, 0.01, 0.99);
+      float microTexture = (microA * 0.52 + microB * 0.30 + microC * 0.18) * passageDynamics;
+      float etchedGrooves = grooveZone * (1.0 - trackGap * 0.92) * microTexture;
+
+      // Single whisper-thin spiral lead-out groove inside the glossy dead-wax area
+      float deadWaxZone = smoothstep(labelRadius + 0.006, labelRadius + 0.012, gr) * (1.0 - smoothstep(0.214, 0.222, gr));
+      float spiralDist = abs(fract((gr - labelRadius) * 28.0 + (worldAngle + rotation) / 6.2831853) - 0.5);
+      float runoutTrace = deadWaxZone * smoothstep(0.045, 0.0, spiralDist) * 0.14;
+
+      // Authentic hourglass / bowtie anisotropic specular reflection across radial microgrooves
+      float shimmer =
+        1.0 +
+        realism * (0.12 * sin(rotation * 2.0 + gr * 46.0) + 0.06 * cos(rotation * 3.0 - worldAngle * 2.0));
+      float bowtieBroad = pow(abs(sin(worldAngle * 2.0 - 0.78)), 5.0) * shimmer;
+      float bowtieCore = pow(abs(sin(worldAngle * 2.0 - 0.78)), 18.0) * shimmer;
+      float bowtieCounter = pow(abs(sin(worldAngle * 2.0 + 0.72)), 14.0);
+
+      // Grooved area catches bright crisp hairline specular; dead-wax & gaps stay deep glossy piano black
+      float radialSheenWeight = 0.22 + 0.78 * etchedGrooves;
+      float specularHighlight =
+        (bowtieBroad * 0.15 + bowtieCore * 0.24 + bowtieCounter * 0.07) *
+        (grooveZone * radialSheenWeight + deadWaxZone * 0.14 + trackGap * grooveZone * 0.10);
+
+      // Subtle glossy raised outer bead rim & micro-groove edge glint
+      float outerBead = smoothstep(0.480, 0.491, r) * (1.0 - smoothstep(0.492, 0.498, r));
+      float outerRimGlint = outerBead * (0.14 + 0.22 * bowtieBroad);
+
+      // Deep jet-black PVC vinyl base with razor-fine specular etchings
+      vec3 vinylColor = vec3(0.018, 0.020, 0.025);
+      vinylColor += vec3(0.022, 0.024, 0.029) * etchedGrooves;
+      vinylColor += vec3(0.012) * runoutTrace;
+      vinylColor += vec3(0.92, 0.95, 1.0) * specularHighlight;
+      vinylColor += rimColor * (bowtieBroad * (0.08 + 0.14 * etchedGrooves) + outerRimGlint * 0.55);
+      vinylColor += vec3(0.85, 0.90, 1.0) * outerRimGlint;
+
+      // Center pressed paper label (uses DISCART if available, otherwise album cover)
+      vec2 labelUv = clamp(rotP * 2.60 + 0.5, 0.01, 0.99);
       vec3 labelSample = hasDiscArt > 0.5
-        ? texture2D(uDiscArtMap, clamp(rotP * 2.35 + 0.5, 0.01, 0.99)).rgb
+        ? texture2D(uDiscArtMap, clamp(rotP * 2.40 + 0.5, 0.01, 0.99)).rgb
         : texture2D(uLabelMap, labelUv).rgb;
-      float pressRing = smoothstep(0.004, 0.0, abs(gr - 0.062)) * 0.11;
-      float labelEdgeShadow = smoothstep(labelRadius - 0.014, labelRadius, gr) * 0.22;
-      vec3 labelColor = labelSample * 0.92 + vec3(pressRing) - vec3(labelEdgeShadow);
+      float pressRing = smoothstep(0.0035, 0.0, abs(gr - 0.060)) * 0.12;
+      float spindleShadow = (1.0 - smoothstep(0.021, 0.032, r)) * 0.22;
+      float labelEdgeShadow = smoothstep(labelRadius - 0.010, labelRadius, gr) * 0.26;
+      vec3 labelColor = labelSample * 0.90 + vec3(pressRing) - vec3(labelEdgeShadow + spindleShadow);
 
       vec3 finalRgb = mix(vinylColor, labelColor, labelMask);
       return vec4(finalRgb, outerMask * holeMask);
