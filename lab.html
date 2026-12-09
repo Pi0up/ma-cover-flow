@@ -1,0 +1,1494 @@
+<!doctype html>
+<html lang="fr" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cover Flow — Laboratoire Visuel (Disque &amp; Transitions)</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #07080c;
+        --panel: #101218;
+        --panel-border: rgba(255, 255, 255, 0.1);
+        --text: #f4f4f5;
+        --muted: #a1a1aa;
+        --accent: #38bdf8;
+        --accent-soft: rgba(56, 189, 248, 0.15);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        background: var(--bg);
+        color: var(--text);
+        font-family:
+          -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto,
+          sans-serif;
+        overflow: hidden;
+      }
+
+      .app {
+        display: flex;
+        height: 100vh;
+        width: 100vw;
+      }
+
+      /* Left WebGL Stage */
+      .stage-wrap {
+        position: relative;
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        background: radial-gradient(
+          circle at 50% 42%,
+          rgba(56, 189, 248, 0.14),
+          rgba(7, 8, 12, 0.96) 68%
+        );
+      }
+
+      #canvas-host {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        cursor: grab;
+      }
+
+      #canvas-host:active {
+        cursor: grabbing;
+      }
+
+      .hud-top {
+        position: absolute;
+        top: 14px;
+        left: 16px;
+        right: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        pointer-events: none;
+        z-index: 10;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: rgba(16, 18, 24, 0.8);
+        border: 1px solid var(--panel-border);
+        backdrop-filter: blur(12px);
+        font-size: 12px;
+        color: var(--muted);
+        pointer-events: auto;
+      }
+
+      .badge strong {
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: #22c55e;
+      }
+
+      .status-dot.warn {
+        background: #ef4444;
+      }
+
+      .transport-bar {
+        position: relative;
+        z-index: 10;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        padding: 12px 16px 16px;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+        background: rgba(10, 12, 17, 0.85);
+        backdrop-filter: blur(12px);
+      }
+
+      button {
+        appearance: none;
+        border: 1px solid var(--panel-border);
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--text);
+        border-radius: 10px;
+        padding: 7px 12px;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        transition:
+          background 0.15s ease,
+          border-color 0.15s ease;
+      }
+
+      button:hover {
+        background: rgba(255, 255, 255, 0.12);
+        border-color: rgba(255, 255, 255, 0.22);
+      }
+
+      button.primary {
+        background: #ffffff;
+        color: #09090b;
+        border-color: #ffffff;
+        font-weight: 600;
+      }
+
+      button.primary:hover {
+        background: #e4e4e7;
+      }
+
+      button.active {
+        background: var(--accent-soft);
+        border-color: rgba(56, 189, 248, 0.5);
+        color: #7dd3fc;
+      }
+
+      .manual-scrub {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 280px;
+        padding: 4px 12px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--panel-border);
+        font-size: 12px;
+      }
+
+      .manual-scrub input[type="range"] {
+        width: 170px;
+      }
+
+      /* Right Sidebar */
+      .sidebar {
+        width: 368px;
+        flex-shrink: 0;
+        display: flex;
+        flex-direction: column;
+        border-left: 1px solid var(--panel-border);
+        background: var(--panel);
+        height: 100vh;
+      }
+
+      .tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        padding: 12px;
+        border-bottom: 1px solid var(--panel-border);
+      }
+
+      .controls-scroll {
+        flex: 1;
+        overflow-y: auto;
+        padding: 14px 14px 20px;
+      }
+
+      .group {
+        margin-bottom: 18px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      }
+
+      .group:last-child {
+        border-bottom: none;
+        margin-bottom: 0;
+      }
+
+      .group-title {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        color: var(--muted);
+        margin: 0 0 10px;
+      }
+
+      .presets-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .control-row {
+        margin-bottom: 10px;
+      }
+
+      .control-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font-size: 12px;
+        margin-bottom: 4px;
+      }
+
+      .control-head label {
+        color: #e4e4e7;
+      }
+
+      .control-head .val {
+        font-variant-numeric: tabular-nums;
+        color: #7dd3fc;
+        font-size: 11px;
+        font-weight: 600;
+      }
+
+      input[type="range"] {
+        width: 100%;
+        margin: 0;
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+
+      .sidebar-footer {
+        padding: 12px;
+        border-top: 1px solid var(--panel-border);
+        background: #0c0e13;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .footer-actions {
+        display: flex;
+        gap: 8px;
+      }
+
+      .footer-actions .primary {
+        flex: 1;
+      }
+
+      details.json-box {
+        font-size: 11px;
+        color: var(--muted);
+      }
+
+      details.json-box summary {
+        cursor: pointer;
+        user-select: none;
+        padding: 2px 0;
+      }
+
+      pre#json-preview {
+        margin: 8px 0 0;
+        padding: 8px;
+        max-height: 170px;
+        overflow: auto;
+        border-radius: 8px;
+        background: #06070a;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        color: #cbd5e1;
+        font-size: 10.5px;
+        line-height: 1.4;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <!-- Left Interactive WebGL Preview -->
+      <section class="stage-wrap">
+        <div class="hud-top">
+          <div class="badge">
+            <span id="hud-mode-label"><strong>Labo Disque</strong></span>
+            <span>·</span>
+            <span id="hud-metrics">angle 0.00 rad · boucle 2π exacte</span>
+          </div>
+          <div class="badge" id="overlap-badge">
+            <span class="status-dot" id="overlap-dot"></span>
+            <span id="overlap-text">Aucun chevauchement</span>
+          </div>
+        </div>
+
+        <div id="canvas-host"></div>
+
+        <!-- Bottom Transport & Scrub Bar -->
+        <div class="transport-bar">
+          <div id="disc-transport" style="display: flex; gap: 8px; align-items: center">
+            <button type="button" class="primary" id="btn-disc-play">Pause rotation</button>
+            <button type="button" id="btn-disc-reset-angle">Angle = 0</button>
+            <span style="font-size: 12px; color: var(--muted); margin-left: 6px">Pochette :</span>
+            <button type="button" class="active" data-cover="dark">Sombre</button>
+            <button type="button" data-cover="light">Claire / Blanche</button>
+            <button type="button" data-cover="color">Colorée</button>
+          </div>
+
+          <div id="flow-transport" class="hidden" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+            <button type="button" id="btn-flow-prev">← Précédent</button>
+            <button type="button" class="primary" id="btn-flow-next">Suivant →</button>
+            <div class="manual-scrub">
+              <span>Position</span>
+              <input
+                type="range"
+                id="scrub-position"
+                min="0"
+                max="6"
+                step="0.005"
+                value="3"
+              />
+              <span class="val" id="scrub-val">3.00</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Tuning Sidebar -->
+      <aside class="sidebar">
+        <div class="tabs">
+          <button type="button" class="active" id="tab-disc">Disque (CD / Vinyle)</button>
+          <button type="button" id="tab-flow">Cover Flow &amp; Épaisseur</button>
+        </div>
+
+        <div class="controls-scroll">
+          <!-- DISC CONTROLS -->
+          <div id="panel-disc">
+            <div class="group">
+              <p class="group-title">Préréglages</p>
+              <div class="presets-row">
+                <button type="button" id="preset-cd-rays">Rayons réalistes</button>
+                <button type="button" id="preset-cd-soft">Style v0.10.8 (doux)</button>
+                <button type="button" id="preset-vinyl">Vinyle 33⅓</button>
+              </div>
+            </div>
+
+            <div class="group">
+              <p class="group-title">Rotation &amp; Sortie</p>
+              <div class="control-row">
+                <div class="control-head">
+                  <label for="disc-mode-select">Type de disque (0 = Vinyle, 1 = CD)</label>
+                  <span class="val" id="val-discMode">1 (CD)</span>
+                </div>
+                <input id="disc-mode-select" type="range" min="0" max="1" step="1" data-path="disc.mode" />
+              </div>
+              <div class="control-row">
+                <div class="control-head">
+                  <label for="c-spinSpeed">Vitesse de rotation (rad/s)</label>
+                  <span class="val" id="val-spinSpeed"></span>
+                </div>
+                <input id="c-spinSpeed" type="range" min="0" max="12" step="0.1" data-path="disc.spinSpeed" />
+              </div>
+              <div class="control-row">
+                <div class="control-head">
+                  <label for="c-discSlide">Sortie du disque (ratio pochette)</label>
+                  <span class="val" id="val-discSlide"></span>
+                </div>
+                <input id="c-discSlide" type="range" min="0.1" max="0.65" step="0.01" data-path="disc.discSlide" />
+              </div>
+              <div class="control-row">
+                <div class="control-head">
+                  <label for="c-realism">Réalisme physique (0 = calme, 1 = réaliste)</label>
+                  <span class="val" id="val-realism"></span>
+                </div>
+                <input id="c-realism" type="range" min="0" max="1" step="0.05" data-path="disc.realism" />
+              </div>
+            </div>
+
+            <div class="group">
+              <p class="group-title">Rayons irisés &amp; Diffraction (boucle 2π exacte)</p>
+              <div class="control-row">
+                <div class="control-head">
+                  <label for="c-baseSilver">Luminosité aluminium</label>
+                  <span class="val" id="val-baseSilver"></span>
+                </div>
+                <input id="c-baseSilver" type="range" min="0.25" max="0.80" step="0.01" data-path="disc.baseSilver" />
+              </div>
+              <div class="control-row">
+                <div class="control-head">
+                  <label for="c-rayIntensity">Intensité des rayons irisés</label>
+                  <span class="val" id="val-rayIntensity"></span>
+                </div>
+                <input id="c-rayIntensity" type="range" min="0" max="0.85" step="0.01" data-path="disc.rayIntensity" />
+              </div>
+              <div class="control-row">
+                <div class="control-head">
+                  <label for="c-raySharpness">Finesse / concentration des rayons</label>
+                  <span class="val" id="val-raySharpness"></span>
+                </div>
+                <input id="c-raySharpness" type="range" min="2" max="24" step="0.5" data-path="disc.raySharpness" />
+              </div>
+              <div class="control-row">
+                <div class="control-head">
+                  <label for="c-rayAngle">Orientation des rayons (rad)</label>
+                  <span class="val" id="val-rayAngle"></span>
+                </div>
+                <input id="c-rayAngle" type="range" min="-1.57" max="1.57" step="0.02" data-path="disc.rayAngle" />
+              </div>
+              <div class="control-row">
+                <div class="control-head">
+                  <label for="c-raySecondary">Rayon secondaire croisé</label>
+                  <span class="val" id="val-raySecondary"></span>
+                </div>
+                <input id="c-raySecondary" type="range" min="0" max="0.55" step="0.01" data-path="disc.raySecondary" />
+              </div>
+              <div class="control-row">
+                <div class="control-head">
+                  <label for="c-spectrumSpread">Dispersion chromatique (bandes)</label>
+                  <span class="val" id="val-spectrumSpread"></span>
+                </div>
+                <input id="c-spectrumSpread" type="range" min="1" max="8" step="0.1" data-path="disc.spectrumSpread" />
+              </div>
+              <div class="control-row">
+                <div class="control-head">
+                  <label for="c-rayWobble">Scintillement des rayons (sin θ)</label>
+                  <span class="val" id="val-rayWobble"></span>
+                </div>
+                <input id="c-rayWobble" type="range" min="0" max="0.30" step="0.005" data-path="disc.rayWobble" />
+              </div>
+            </div>
+
+            <div class="group">
+              <p class="group-title">Stries &amp; Micro-reflets rotatifs</p>
+              <div class="control-row">
+                <div class="control-head">
+                  <label for="c-striationStrength">Contraste des stries concentriques</label>
+                  <span class="val" id="val-striationStrength"></span>
+                </div>
+                <input id="c-striationStrength" type="range" min="0" max="0.06" step="0.002" data-path="disc.striationStrength" />
+              </div>
+              <div class="control-row">
+                <div class="control-head">
+                  <label for="c-striationFreq">Finesse / fréquence des stries</label>
+                  <span class="val" id="val-striationFreq"></span>
+                </div>
+                <input id="c-striationFreq" type="range" min="80" max="600" step="10" data-path="disc.striationFreq" />
+              </div>
+              <div class="control-row">
+                <div class="control-head">
+                  <label for="c-spinSheen">Reflet brossé rotatif</label>
+                  <span class="val" id="val-spinSheen"></span>
+                </div>
+                <input id="c-spinSheen" type="range" min="0" max="0.16" step="0.005" data-path="disc.spinSheen" />
+              </div>
+              <div class="control-row">
+                <div class="control-head">
+                  <label for="c-matrixMark">Marquage bague centrale rotative</label>
+                  <span class="val" id="val-matrixMark"></span>
+                </div>
+                <input id="c-matrixMark" type="range" min="0" max="0.35" step="0.01" data-path="disc.matrixMark" />
+              </div>
+            </div>
+
+            <div class="group">
+              <p class="group-title">Reflet au sol</p>
+              <div class="control-row">
+                <div class="control-head">
+                  <label for="c-reflectionOpacity">Intensité reflet</label>
+                  <span class="val" id="val-reflectionOpacity"></span>
+                </div>
+                <input id="c-reflectionOpacity" type="range" min="0" max="1" step="0.02" data-path="disc.reflectionOpacity" />
+              </div>
+              <div class="control-row">
+                <div class="control-head">
+                  <label for="c-reflectionBlur">Flou du reflet</label>
+                  <span class="val" id="val-reflectionBlur"></span>
+                </div>
+                <input id="c-reflectionBlur" type="range" min="0" max="0.04" step="0.001" data-path="disc.reflectionBlur" />
+              </div>
+              <div class="control-row">
+                <div class="control-head">
+                  <label for="c-reflectionGap">Espace de flottement</label>
+                  <span class="val" id="val-reflectionGap"></span>
+                </div>
+                <input id="c-reflectionGap" type="range" min="0" max="0.16" step="0.005" data-path="disc.reflectionGap" />
+              </div>
+            </div>
+          </div>
+
+          <!-- COVER FLOW CONTROLS -->
+          <div id="panel-flow" class="hidden">
+            <div class="group">
+              <p class="group-title">Épaisseur 3D des pochettes</p>
+              <div class="control-row">
+                <div class="control-head">
+                  <label for="f-coverThickness">Épaisseur tranche (world units)</label>
+                  <span class="val" id="val-coverThickness"></span>
+                </div>
+                <input id="f-coverThickness" type="range" min="0" max="0.14" step="0.005" data-path="flow.coverThickness" />
+              </div>
+            </div>
+
+            <div class="group">
+              <p class="group-title">Géométrie &amp; Courbe de transition</p>
+              <div class="control-row">
+                <div class="control-head">
+                  <label for="f-centerOffset">Écart centre → 1re pochette</label>
+                  <span class="val" id="val-centerOffset"></span>
+                </div>
+                <input id="f-centerOffset" type="range" min="1.1" max="2.1" step="0.02" data-path="flow.centerOffset" />
+              </div>
+              <div class="control-row">
+                <div class="control-head">
+                  <label for="f-sideSpacing">Espacement pile latérale</label>
+                  <span class="val" id="val-sideSpacing"></span>
+                </div>
+                <input id="f-sideSpacing" type="range" min="0.35" max="1.0" step="0.02" data-path="flow.sideSpacing" />
+              </div>
+              <div class="control-row">
+                <div class="control-head">
+                  <label for="f-sideAngleDeg">Inclinaison latérale (°)</label>
+                  <span class="val" id="val-sideAngleDeg"></span>
+                </div>
+                <input id="f-sideAngleDeg" type="range" min="30" max="75" step="1" data-path="flow.sideAngleDeg" />
+              </div>
+              <div class="control-row">
+                <div class="control-head">
+                  <label for="f-centerZ">Avancée pochette centrale (Z)</label>
+                  <span class="val" id="val-centerZ"></span>
+                </div>
+                <input id="f-centerZ" type="range" min="0" max="1.0" step="0.05" data-path="flow.centerZ" />
+              </div>
+              <div class="control-row">
+                <div class="control-head">
+                  <label for="f-sideDepth">Recul pile latérale (Z)</label>
+                  <span class="val" id="val-sideDepth"></span>
+                </div>
+                <input id="f-sideDepth" type="range" min="-2.0" max="-0.4" step="0.05" data-path="flow.sideDepth" />
+              </div>
+              <div class="control-row">
+                <div class="control-head">
+                  <label for="f-rotPower">Précocité de rotation (exposant)</label>
+                  <span class="val" id="val-rotPower"></span>
+                </div>
+                <input id="f-rotPower" type="range" min="1.0" max="4.0" step="0.1" data-path="flow.rotPower" />
+              </div>
+              <div class="control-row">
+                <div class="control-head">
+                  <label for="f-hermiteBoost">Poussée Hermite (v0 / centerOffset)</label>
+                  <span class="val" id="val-hermiteBoost"></span>
+                </div>
+                <input id="f-hermiteBoost" type="range" min="0.7" max="2.0" step="0.02" data-path="flow.hermiteBoost" />
+              </div>
+              <div class="control-row">
+                <div class="control-head">
+                  <label for="f-snapStiffness">Douceur / raideur d'animation</label>
+                  <span class="val" id="val-snapStiffness"></span>
+                </div>
+                <input id="f-snapStiffness" type="range" min="4" max="20" step="0.5" data-path="flow.snapStiffness" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sidebar-footer">
+          <div class="footer-actions">
+            <button type="button" class="primary" id="btn-copy-json">
+              Copier la config JSON
+            </button>
+            <button type="button" id="btn-reset">Réinitialiser</button>
+          </div>
+          <details class="json-box">
+            <summary>Aperçu JSON en direct</summary>
+            <pre id="json-preview"></pre>
+          </details>
+        </div>
+      </aside>
+    </div>
+
+    <script type="module">
+      import * as THREE from "three";
+
+      const TAU = Math.PI * 2;
+      const COVER_SIZE = 2.2;
+      const DISC_SIZE = COVER_SIZE * 0.95;
+      const REFLECTION_HEIGHT = 1.4;
+      const FOV_DEG = 40;
+
+      const DEFAULT_CONFIG = {
+        disc: {
+          mode: 1, // 1 = CD, 0 = Vinyl
+          spinSpeed: 4.5,
+          discSlide: 0.42,
+          realism: 1,
+          baseSilver: 0.56,
+          rayIntensity: 0.42,
+          raySharpness: 8.5,
+          rayAngle: -0.72,
+          raySecondary: 0.18,
+          spectrumSpread: 3.0,
+          rayWobble: 0.06,
+          striationStrength: 0.014,
+          striationFreq: 260,
+          spinSheen: 0.045,
+          matrixMark: 0.1,
+          reflectionOpacity: 0.48,
+          reflectionBlur: 0.013,
+          reflectionGap: 0.055,
+        },
+        flow: {
+          coverThickness: 0.055,
+          centerOffset: 1.55,
+          sideSpacing: 0.62,
+          sideAngleDeg: 58,
+          centerZ: 0.55,
+          sideDepth: -1.15,
+          centerScale: 1.08,
+          sideScale: 0.9,
+          rotPower: 3.0,
+          hermiteBoost: 1.08,
+          snapStiffness: 10,
+        },
+      };
+
+      const config = structuredClone(DEFAULT_CONFIG);
+
+      let activeTab = "disc";
+      let discPlaying = true;
+      let discRotation = 0;
+      let coverVariant = "dark";
+      let flowScroll = 3;
+      let flowTarget = 3;
+
+      // === Procedural Cover Textures (Zero network dependency) ===
+      function makeCoverTexture(kind, hueOffset = 0) {
+        const canvas = document.createElement("canvas");
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext("2d");
+
+        if (kind === "light") {
+          const grad = ctx.createLinearGradient(0, 0, 512, 512);
+          grad.addColorStop(0, "#f8fafc");
+          grad.addColorStop(1, "#cbd5e1");
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 512, 512);
+          ctx.fillStyle = "#0f172a";
+          ctx.beginPath();
+          ctx.arc(256, 256, 118, 0, TAU);
+          ctx.fill();
+          ctx.fillStyle = "#f8fafc";
+          ctx.font = "600 28px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("AUDIOPHILE", 256, 266);
+        } else if (kind === "color") {
+          const grad = ctx.createLinearGradient(0, 0, 512, 512);
+          grad.addColorStop(0, `hsl(${(200 + hueOffset) % 360}, 78%, 46%)`);
+          grad.addColorStop(0.5, `hsl(${(280 + hueOffset) % 360}, 72%, 44%)`);
+          grad.addColorStop(1, `hsl(${(340 + hueOffset) % 360}, 82%, 48%)`);
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 512, 512);
+          ctx.strokeStyle = "rgba(255,255,255,0.4)";
+          ctx.lineWidth = 6;
+          for (let r = 60; r <= 200; r += 35) {
+            ctx.beginPath();
+            ctx.arc(256, 256, r, 0, TAU);
+            ctx.stroke();
+          }
+        } else {
+          const grad = ctx.createRadialGradient(210, 180, 20, 256, 256, 360);
+          grad.addColorStop(0, `hsl(${(215 + hueOffset) % 360}, 58%, 26%)`);
+          grad.addColorStop(1, "#090b10");
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 512, 512);
+          ctx.strokeStyle = "rgba(255,255,255,0.16)";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(48, 48, 416, 416);
+          ctx.fillStyle = "rgba(255,255,255,0.85)";
+          ctx.font = "600 26px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(`ALBUM ${(Math.round(hueOffset / 45) % 7) + 1}`, 256, 420);
+        }
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      // === Shaders ===
+      const VERTEX_SHADER = `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `;
+
+      const COVER_FRAG = `
+        uniform sampler2D uMap;
+        uniform float uBrightness;
+        varying vec2 vUv;
+        void main() {
+          vec4 tex = texture2D(uMap, vUv);
+          float topSheen = smoothstep(0.62, 1.0, vUv.y) * 0.045 * uBrightness;
+          vec3 color = tex.rgb * uBrightness + vec3(0.22, 0.52, 0.95) * topSheen;
+          float edgeDist = min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y));
+          float border = (1.0 - smoothstep(0.0, 0.008, edgeDist)) * 0.08 * uBrightness;
+          gl_FragColor = vec4(color + vec3(border), 1.0);
+        }
+      `;
+
+      const SPINE_FRAG = `
+        uniform sampler2D uMap;
+        uniform float uBrightness;
+        varying vec2 vUv;
+        void main() {
+          vec3 edgeSample = texture2D(uMap, vec2(0.03, clamp(vUv.y, 0.04, 0.96))).rgb;
+          float bevel = 0.78 + 0.22 * sin(vUv.x * 3.14159265);
+          vec3 base = mix(vec3(0.06, 0.065, 0.075), edgeSample, 0.42) * bevel * uBrightness;
+          float edgeHighlight = (1.0 - smoothstep(0.0, 0.14, min(vUv.x, 1.0 - vUv.x))) * 0.07 * uBrightness;
+          gl_FragColor = vec4(base + vec3(edgeHighlight), 1.0);
+        }
+      `;
+
+      const COVER_REFL_FRAG = `
+        uniform sampler2D uMap;
+        uniform float uOpacity;
+        uniform float uBlur;
+        varying vec2 vUv;
+
+        vec4 sampleCoverFloorBlur(sampler2D tex, vec2 uv, float blurRadius) {
+          float r1 = blurRadius * 0.55;
+          float r2 = blurRadius;
+          float d1 = r1 * 0.7071;
+          float d2 = r2 * 0.7071;
+
+          vec4 acc = texture2D(tex, clamp(uv, 0.002, 0.998)) * 0.16;
+          acc += texture2D(tex, clamp(uv + vec2(r1, 0.0), 0.002, 0.998)) * 0.09;
+          acc += texture2D(tex, clamp(uv + vec2(-r1, 0.0), 0.002, 0.998)) * 0.09;
+          acc += texture2D(tex, clamp(uv + vec2(0.0, r1), 0.002, 0.998)) * 0.09;
+          acc += texture2D(tex, clamp(uv + vec2(0.0, -r1), 0.002, 0.998)) * 0.09;
+
+          acc += texture2D(tex, clamp(uv + vec2(d1, d1), 0.002, 0.998)) * 0.07;
+          acc += texture2D(tex, clamp(uv + vec2(-d1, d1), 0.002, 0.998)) * 0.07;
+          acc += texture2D(tex, clamp(uv + vec2(d1, -d1), 0.002, 0.998)) * 0.07;
+          acc += texture2D(tex, clamp(uv + vec2(-d1, -d1), 0.002, 0.998)) * 0.07;
+
+          acc += texture2D(tex, clamp(uv + vec2(d2, d2), 0.002, 0.998)) * 0.05;
+          acc += texture2D(tex, clamp(uv + vec2(-d2, d2), 0.002, 0.998)) * 0.05;
+          acc += texture2D(tex, clamp(uv + vec2(d2, -d2), 0.002, 0.998)) * 0.05;
+          acc += texture2D(tex, clamp(uv + vec2(-d2, -d2), 0.002, 0.998)) * 0.05;
+          return acc;
+        }
+
+        void main() {
+          vec2 sampleUv = vec2(vUv.x, (1.0 - vUv.y) * 0.6364);
+          float rBlur = uBlur + (1.0 - vUv.y) * uBlur;
+          vec4 tex = sampleCoverFloorBlur(uMap, sampleUv, rBlur);
+          float fade = pow(clamp(vUv.y, 0.0, 1.0), 1.65);
+          float energy = max(tex.r, max(tex.g, tex.b));
+          float mask = smoothstep(0.015, 0.12, energy);
+          float alpha = fade * uOpacity * mask;
+          if (alpha <= 0.003) discard;
+          gl_FragColor = vec4(tex.rgb * 0.72, alpha);
+        }
+      `;
+
+      const SHARED_LAB_DISC_EVAL = `
+        vec2 rotatePoint(vec2 p, float angle) {
+          float c = cos(angle);
+          float s = sin(angle);
+          return vec2(p.x * c + p.y * s, -p.x * s + p.y * c);
+        }
+
+        vec4 evaluateDisc(
+          vec2 uv,
+          float mode,
+          float rotation,
+          float realism,
+          float baseSilver,
+          float striationStrength,
+          float striationFreq,
+          float rayIntensity,
+          float raySharpness,
+          float rayAngle,
+          float raySecondary,
+          float spectrumSpread,
+          float rayWobble,
+          float spinSheen,
+          float matrixMark
+        ) {
+          vec2 p = uv - 0.5;
+          float r = length(p);
+          float outerMask = 1.0 - smoothstep(0.490, 0.500, r);
+          if (outerMask <= 0.001) return vec4(0.0);
+
+          float worldAngle = atan(p.y, p.x);
+
+          if (mode < 0.5) {
+            // === VINYL ===
+            vec2 wobble = vec2(cos(rotation), sin(rotation)) * (0.0020 * realism);
+            vec2 grooveP = p + wobble;
+            float gr = length(grooveP);
+            vec2 rotP = rotatePoint(grooveP, rotation);
+            float holeMask = smoothstep(0.016, 0.021, r);
+            float labelRadius = 0.168;
+            float labelMask = 1.0 - smoothstep(labelRadius - 0.003, labelRadius + 0.003, gr);
+            float grooveZone = smoothstep(0.218, 0.226, gr) * (1.0 - smoothstep(0.476, 0.483, gr));
+            float gap1 = smoothstep(0.0042, 0.0008, abs(gr - 0.282));
+            float gap2 = smoothstep(0.0038, 0.0008, abs(gr - 0.348));
+            float gap3 = smoothstep(0.0040, 0.0008, abs(gr - 0.416));
+            float trackGap = max(gap1, max(gap2, gap3));
+            float microA = sin(gr * 1380.0) * 0.5 + 0.5;
+            float microB = sin(gr * 2180.0 + 1.3) * 0.5 + 0.5;
+            float microC = sin(gr * 790.0 + 2.1) * 0.5 + 0.5;
+            float passage = 0.52 + 0.26 * sin(gr * 68.0 + 0.4) + 0.14 * sin(gr * 173.0 + 1.9);
+            float etchedGrooves = grooveZone * (1.0 - trackGap * 0.92) * (microA * 0.52 + microB * 0.30 + microC * 0.18) * passage;
+
+            float shimmer = 1.0 + realism * (0.12 * sin(rotation * 2.0 + gr * 46.0) + 0.06 * cos(rotation * 3.0 - worldAngle * 2.0));
+            float bowtieBroad = pow(abs(sin(worldAngle * 2.0 - 0.78)), 5.0) * shimmer;
+            float bowtieCore = pow(abs(sin(worldAngle * 2.0 - 0.78)), 18.0) * shimmer;
+            float spec = (bowtieBroad * 0.15 + bowtieCore * 0.24) * (grooveZone * (0.22 + 0.78 * etchedGrooves));
+            vec3 vinylColor = vec3(0.018, 0.020, 0.025) + vec3(0.022, 0.024, 0.029) * etchedGrooves + vec3(0.92, 0.95, 1.0) * spec;
+
+            vec2 labelUv = clamp(rotP * 2.60 + 0.5, 0.01, 0.99);
+            vec3 labelColor = texture2D(uLabelMap, labelUv).rgb * 0.90;
+            return vec4(mix(vinylColor, labelColor, labelMask), outerMask * holeMask);
+          }
+
+          // === COMPACT DISC (strictly 2pi-periodic integer multiples of rotation!) ===
+          float holeMask = smoothstep(0.066, 0.074, r);
+          float innerClampRing = 1.0 - smoothstep(0.142, 0.152, r);
+          float mirrorBand = smoothstep(0.145, 0.154, r) * (1.0 - smoothstep(0.162, 0.172, r));
+          float outerEdge = smoothstep(0.482, 0.495, r);
+          float dataZone = smoothstep(0.175, 0.188, r) * (1.0 - smoothstep(0.456, 0.468, r));
+
+          // Subtle concentric optical data striations
+          float trackA = (sin(r * striationFreq) * 0.5 + 0.5) * striationStrength * dataZone;
+          float trackB = (sin(r * striationFreq * 1.9 + 1.1) * 0.5 + 0.5) * (striationStrength * 0.5) * dataZone;
+          float boundaryRing = smoothstep(0.004, 0.0, abs(r - 0.460)) * 0.10;
+          float innerStackRing = smoothstep(0.0035, 0.0, abs(r - 0.182)) * 0.12;
+
+          // Strictly 2pi-periodic rotation terms (integer harmonics: 1.0, 2.0, 6.0)
+          float phaseAngle = worldAngle + rotation;
+          float rayShift = sin(rotation) * rayWobble * realism;
+
+          // Conical optical diffraction rays (localized fan lobes rather than full-disc rainbow)
+          float primaryRay = pow(abs(sin(worldAngle * 2.0 + rayAngle + rayShift)), raySharpness);
+          float secondaryRay = pow(abs(sin(worldAngle * 2.0 + rayAngle + 1.5708 - rayShift * 0.6)), raySharpness * 1.2);
+          float whiteCore = pow(abs(sin(worldAngle * 2.0 + rayAngle + rayShift * 0.4)), max(12.0, raySharpness * 2.1));
+
+          // Dispersion across angle inside the ray cone (gentle harmonic breathing via cos(rotation))
+          float prismPhase = worldAngle * spectrumSpread + r * (spectrumSpread * 2.8) + sin(rotation) * (0.28 * realism);
+          vec3 spectrum = 0.52 + 0.48 * cos(prismPhase + vec3(0.0, 2.094, 4.188));
+
+          // Rotating optical micro-sheen + mirror band matrix ticks (exact 2pi-periodic)
+          float sheen = sin(phaseAngle * 2.0 + r * 6.0) * spinSheen * dataZone;
+          float fineSheen = sin(phaseAngle * 6.0 - r * 10.0) * (spinSheen * 0.45) * dataZone;
+          float matrixBand = smoothstep(0.0055, 0.0, abs(r - 0.160));
+          float matrixTicks = smoothstep(0.4, 0.88, sin(phaseAngle * 14.0)) * smoothstep(0.1, 0.65, sin(phaseAngle * 2.0));
+          float rotMatrix = matrixBand * matrixTicks * matrixMark;
+
+          vec3 baseCol = vec3(baseSilver, baseSilver + 0.03, baseSilver + 0.08) + vec3(trackA + trackB + sheen + fineSheen);
+          vec3 rayLight = spectrum * (primaryRay * rayIntensity + secondaryRay * raySecondary) * (0.25 + 0.75 * dataZone);
+          vec3 specWhite = vec3(0.92, 0.96, 1.0) * (whiteCore * 0.22 + secondaryRay * 0.08);
+
+          vec3 surfaceColor = baseCol + rayLight + specWhite;
+          surfaceColor += vec3(0.22) * outerEdge + vec3(0.30) * mirrorBand + vec3(boundaryRing + innerStackRing + rotMatrix);
+
+          vec3 clampColor = vec3(0.42, 0.45, 0.52) + spectrum * primaryRay * 0.18;
+          vec3 finalRgb = mix(surfaceColor, clampColor, innerClampRing);
+          float finalAlpha = mix(1.0, 0.48, innerClampRing) * outerMask * holeMask;
+          return vec4(finalRgb, finalAlpha);
+        }
+      `;
+
+      const DISC_FRAG = `
+        uniform sampler2D uLabelMap;
+        uniform float uMode;
+        uniform float uRotation;
+        uniform float uRealism;
+        uniform float uBaseSilver;
+        uniform float uStriationStrength;
+        uniform float uStriationFreq;
+        uniform float uRayIntensity;
+        uniform float uRaySharpness;
+        uniform float uRayAngle;
+        uniform float uRaySecondary;
+        uniform float uSpectrumSpread;
+        uniform float uRayWobble;
+        uniform float uSpinSheen;
+        uniform float uMatrixMark;
+        varying vec2 vUv;
+
+        ${SHARED_LAB_DISC_EVAL}
+
+        void main() {
+          vec4 d = evaluateDisc(
+            vUv, uMode, uRotation, uRealism,
+            uBaseSilver, uStriationStrength, uStriationFreq,
+            uRayIntensity, uRaySharpness, uRayAngle, uRaySecondary,
+            uSpectrumSpread, uRayWobble, uSpinSheen, uMatrixMark
+          );
+          if (d.a <= 0.005) discard;
+          gl_FragColor = d;
+        }
+      `;
+
+      const DISC_REFL_FRAG = `
+        uniform sampler2D uLabelMap;
+        uniform float uMode;
+        uniform float uRotation;
+        uniform float uRealism;
+        uniform float uBaseSilver;
+        uniform float uStriationStrength;
+        uniform float uStriationFreq;
+        uniform float uRayIntensity;
+        uniform float uRaySharpness;
+        uniform float uRayAngle;
+        uniform float uRaySecondary;
+        uniform float uSpectrumSpread;
+        uniform float uRayWobble;
+        uniform float uSpinSheen;
+        uniform float uMatrixMark;
+        uniform float uOpacity;
+        uniform float uBlur;
+        uniform float uClipLeftUv;
+        varying vec2 vUv;
+
+        ${SHARED_LAB_DISC_EVAL}
+
+        void main() {
+          float occ = smoothstep(uClipLeftUv - 0.003, uClipLeftUv + 0.003, vUv.x);
+          if (occ <= 0.004) discard;
+          vec2 mirrorUv = vec2(vUv.x, (1.0 - vUv.y) * 0.6699 - 0.0263);
+          float rBlur = uBlur + (1.0 - vUv.y) * uBlur;
+          float d = rBlur * 0.7071;
+
+          vec4 s0 = evaluateDisc(mirrorUv, uMode, uRotation, uRealism, uBaseSilver, uStriationStrength, uStriationFreq, uRayIntensity, uRaySharpness, uRayAngle, uRaySecondary, uSpectrumSpread, uRayWobble, uSpinSheen, uMatrixMark);
+          vec4 s1 = evaluateDisc(mirrorUv + vec2(d, d), uMode, uRotation, uRealism, uBaseSilver, uStriationStrength, uStriationFreq, uRayIntensity, uRaySharpness, uRayAngle, uRaySecondary, uSpectrumSpread, uRayWobble, uSpinSheen, uMatrixMark);
+          vec4 s2 = evaluateDisc(mirrorUv + vec2(-d, d), uMode, uRotation, uRealism, uBaseSilver, uStriationStrength, uStriationFreq, uRayIntensity, uRaySharpness, uRayAngle, uRaySecondary, uSpectrumSpread, uRayWobble, uSpinSheen, uMatrixMark);
+          vec4 s3 = evaluateDisc(mirrorUv + vec2(d, -d), uMode, uRotation, uRealism, uBaseSilver, uStriationStrength, uStriationFreq, uRayIntensity, uRaySharpness, uRayAngle, uRaySecondary, uSpectrumSpread, uRayWobble, uSpinSheen, uMatrixMark);
+          vec4 s4 = evaluateDisc(mirrorUv + vec2(-d, -d), uMode, uRotation, uRealism, uBaseSilver, uStriationStrength, uStriationFreq, uRayIntensity, uRaySharpness, uRayAngle, uRaySecondary, uSpectrumSpread, uRayWobble, uSpinSheen, uMatrixMark);
+
+          vec3 premul = s0.rgb * s0.a * 0.36 + (s1.rgb * s1.a + s2.rgb * s2.a + s3.rgb * s3.a + s4.rgb * s4.a) * 0.16;
+          float bAlpha = s0.a * 0.36 + (s1.a + s2.a + s3.a + s4.a) * 0.16;
+          if (bAlpha <= 0.004) discard;
+          vec3 rgb = premul / bAlpha;
+          float fade = pow(clamp(vUv.y, 0.0, 1.0), 1.65);
+          float energy = max(rgb.r, max(rgb.g, rgb.b));
+          float mask = smoothstep(0.015, 0.12, energy);
+          float alpha = bAlpha * occ * fade * uOpacity * mask;
+          if (alpha <= 0.003) discard;
+          gl_FragColor = vec4(rgb * 0.72, alpha);
+        }
+      `;
+
+      // === Three.js Setup ===
+      const host = document.getElementById("canvas-host");
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.domElement.style.display = "block";
+      renderer.domElement.style.width = "100%";
+      renderer.domElement.style.height = "100%";
+      host.appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(FOV_DEG, 1.6, 0.1, 40);
+      camera.position.set(0, 0, 5.8);
+
+      const coverTexDark = makeCoverTexture("dark", 0);
+      const coverTexLight = makeCoverTexture("light", 0);
+      const coverTexColor = makeCoverTexture("color", 0);
+
+      // --- Disc Lab Group ---
+      const discLabGroup = new THREE.Group();
+      scene.add(discLabGroup);
+
+      let labBoxGeo = new THREE.BoxGeometry(COVER_SIZE, COVER_SIZE, config.flow.coverThickness);
+      const labCoverMat = new THREE.ShaderMaterial({
+        uniforms: { uMap: { value: coverTexDark }, uBrightness: { value: 1 } },
+        vertexShader: VERTEX_SHADER,
+        fragmentShader: COVER_FRAG,
+      });
+      const labSpineMat = new THREE.ShaderMaterial({
+        uniforms: { uMap: { value: coverTexDark }, uBrightness: { value: 1 } },
+        vertexShader: VERTEX_SHADER,
+        fragmentShader: SPINE_FRAG,
+      });
+      const labSleeveMesh = new THREE.Mesh(labBoxGeo, [
+        labSpineMat,
+        labSpineMat,
+        labSpineMat,
+        labSpineMat,
+        labCoverMat,
+        labSpineMat,
+      ]);
+      const labSleeveReflMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uMap: { value: coverTexDark },
+          uOpacity: { value: config.disc.reflectionOpacity },
+          uBlur: { value: config.disc.reflectionBlur },
+        },
+        vertexShader: VERTEX_SHADER,
+        fragmentShader: COVER_REFL_FRAG,
+        transparent: true,
+        depthWrite: false,
+      });
+      const labSleeveRefl = new THREE.Mesh(
+        new THREE.PlaneGeometry(COVER_SIZE, REFLECTION_HEIGHT),
+        labSleeveReflMat,
+      );
+      labSleeveRefl.position.set(
+        0,
+        -(COVER_SIZE / 2 + REFLECTION_HEIGHT / 2 + config.disc.reflectionGap),
+        0,
+      );
+
+      const makeDiscUniforms = () => ({
+        uLabelMap: { value: coverTexDark },
+        uMode: { value: config.disc.mode },
+        uRotation: { value: 0 },
+        uRealism: { value: config.disc.realism },
+        uBaseSilver: { value: config.disc.baseSilver },
+        uStriationStrength: { value: config.disc.striationStrength },
+        uStriationFreq: { value: config.disc.striationFreq },
+        uRayIntensity: { value: config.disc.rayIntensity },
+        uRaySharpness: { value: config.disc.raySharpness },
+        uRayAngle: { value: config.disc.rayAngle },
+        uRaySecondary: { value: config.disc.raySecondary },
+        uSpectrumSpread: { value: config.disc.spectrumSpread },
+        uRayWobble: { value: config.disc.rayWobble },
+        uSpinSheen: { value: config.disc.spinSheen },
+        uMatrixMark: { value: config.disc.matrixMark },
+        uOpacity: { value: config.disc.reflectionOpacity },
+        uBlur: { value: config.disc.reflectionBlur },
+        uClipLeftUv: { value: 0.5 },
+      });
+
+      const labDiscMat = new THREE.ShaderMaterial({
+        uniforms: makeDiscUniforms(),
+        vertexShader: VERTEX_SHADER,
+        fragmentShader: DISC_FRAG,
+        transparent: true,
+        depthWrite: false,
+      });
+      const labDiscMesh = new THREE.Mesh(new THREE.PlaneGeometry(DISC_SIZE, DISC_SIZE), labDiscMat);
+
+      const labDiscReflMat = new THREE.ShaderMaterial({
+        uniforms: makeDiscUniforms(),
+        vertexShader: VERTEX_SHADER,
+        fragmentShader: DISC_REFL_FRAG,
+        transparent: true,
+        depthWrite: false,
+      });
+      const labDiscReflMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(DISC_SIZE, REFLECTION_HEIGHT),
+        labDiscReflMat,
+      );
+
+      discLabGroup.add(labSleeveMesh, labSleeveRefl, labDiscMesh, labDiscReflMesh);
+
+      // --- Cover Flow Lab Group (7 covers) ---
+      const flowLabGroup = new THREE.Group();
+      flowLabGroup.visible = false;
+      scene.add(flowLabGroup);
+
+      const flowSlots = [];
+      let flowBoxGeo = new THREE.BoxGeometry(COVER_SIZE, COVER_SIZE, config.flow.coverThickness);
+      const flowReflGeo = new THREE.PlaneGeometry(COVER_SIZE, REFLECTION_HEIGHT);
+
+      for (let i = 0; i < 7; i++) {
+        const tex = makeCoverTexture(i % 3 === 1 ? "color" : "dark", i * 48);
+        const g = new THREE.Group();
+        const coverMat = new THREE.ShaderMaterial({
+          uniforms: { uMap: { value: tex }, uBrightness: { value: 1 } },
+          vertexShader: VERTEX_SHADER,
+          fragmentShader: COVER_FRAG,
+        });
+        const spineMat = new THREE.ShaderMaterial({
+          uniforms: { uMap: { value: tex }, uBrightness: { value: 1 } },
+          vertexShader: VERTEX_SHADER,
+          fragmentShader: SPINE_FRAG,
+        });
+        const mesh = new THREE.Mesh(flowBoxGeo, [
+          spineMat,
+          spineMat,
+          spineMat,
+          spineMat,
+          coverMat,
+          spineMat,
+        ]);
+        const reflMat = new THREE.ShaderMaterial({
+          uniforms: {
+            uMap: { value: tex },
+            uOpacity: { value: config.disc.reflectionOpacity },
+            uBlur: { value: config.disc.reflectionBlur },
+          },
+          vertexShader: VERTEX_SHADER,
+          fragmentShader: COVER_REFL_FRAG,
+          transparent: true,
+          depthWrite: false,
+        });
+        const refl = new THREE.Mesh(flowReflGeo, reflMat);
+        refl.position.set(0, -(COVER_SIZE / 2 + REFLECTION_HEIGHT / 2 + config.disc.reflectionGap), 0);
+        g.add(mesh, refl);
+        flowLabGroup.add(g);
+        flowSlots.push({ group: g, mesh, refl, coverMat, spineMat, reflMat });
+      }
+
+      function computeFlowTransform(delta) {
+        const f = config.flow;
+        const absDelta = Math.abs(delta);
+        const sign = delta >= 0 ? 1 : -1;
+        const t = Math.min(1, absDelta);
+        const sideFactor = t * t * (3 - 2 * t);
+        const rotFactor = 1 - Math.pow(1 - t, f.rotPower);
+        const extra = Math.max(0, absDelta - 1);
+
+        const angleRad = (f.sideAngleDeg * Math.PI) / 180;
+        const rotationY = -sign * angleRad * rotFactor;
+        const scale = f.centerScale * (1 - sideFactor) + f.sideScale * sideFactor;
+
+        const C = f.centerOffset;
+        const S = f.sideSpacing;
+        const midRot = angleRad * (1 - Math.pow(0.5, f.rotPower));
+        const midScale = (f.centerScale + f.sideScale) * 0.5;
+        const minMidX = (1.1 * Math.cos(midRot) + (f.coverThickness / 2) * Math.sin(midRot)) * midScale + 0.03;
+        const requiredV0 = S + 8 * Math.max(0, minMidX - 0.5 * C);
+        const v0 = Math.max(S, Math.min(Math.max(S, 3 * C - S), Math.max(C * f.hermiteBoost, requiredV0)));
+        const u2 = t * t;
+        const u3 = u2 * t;
+        const hermiteX = (u3 - 2 * u2 + t) * v0 + (-2 * u3 + 3 * u2) * C + (u3 - u2) * S;
+
+        return {
+          x: sign * (hermiteX + extra * S),
+          z: f.centerZ * (1 - sideFactor) + f.sideDepth * sideFactor - extra * 0.08,
+          rotationY,
+          scale,
+          brightness: Math.max(0.18, 1 - sideFactor * 0.22 - extra * 0.14),
+        };
+      }
+
+      // Check XZ overlap between pairs across t in [0, 1]
+      function checkFlowOverlap() {
+        const f = config.flow;
+        const orient = (a, b, c) => (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x);
+        const intersect = (a1, a2, b1, b2) => {
+          const eps = 1e-5;
+          if (orient(a1, a2, b1) * orient(a1, a2, b2) <= eps && orient(b1, b2, a1) * orient(b1, b2, a2) <= eps) {
+            return (
+              Math.max(a1.x, a2.x) + eps >= Math.min(b1.x, b2.x) &&
+              Math.max(b1.x, b2.x) + eps >= Math.min(a1.x, a2.x) &&
+              Math.max(a1.z, a2.z) + eps >= Math.min(b1.z, b2.z) &&
+              Math.max(b1.z, b2.z) + eps >= Math.min(a1.z, a2.z)
+            );
+          }
+          return false;
+        };
+        for (let s = 0; s <= 50; s++) {
+          const u = s / 50;
+          const t1 = computeFlowTransform(u - 1);
+          const t2 = computeFlowTransform(u);
+          const h1 = (COVER_SIZE / 2) * t1.scale;
+          const h2 = (COVER_SIZE / 2) * t2.scale;
+          const a1 = { x: t1.x - h1 * Math.cos(t1.rotationY), z: t1.z + h1 * Math.sin(t1.rotationY) };
+          const a2 = { x: t1.x + h1 * Math.cos(t1.rotationY), z: t1.z - h1 * Math.sin(t1.rotationY) };
+          const b1 = { x: t2.x - h2 * Math.cos(t2.rotationY), z: t2.z + h2 * Math.sin(t2.rotationY) };
+          const b2 = { x: t2.x + h2 * Math.cos(t2.rotationY), z: t2.z - h2 * Math.sin(t2.rotationY) };
+          if (intersect(a1, a2, b1, b2)) return true;
+        }
+        return false;
+      }
+
+      // === UI Wiring ===
+      function getAtPath(obj, path) {
+        return path.split(".").reduce((acc, k) => acc[k], obj);
+      }
+
+      function setAtPath(obj, path, value) {
+        const parts = path.split(".");
+        const target = parts.slice(0, -1).reduce((acc, k) => acc[k], obj);
+        target[parts[parts.length - 1]] = value;
+      }
+
+      function rebuildSleeveGeometries() {
+        const th = config.flow.coverThickness;
+        labBoxGeo.dispose();
+        labBoxGeo = new THREE.BoxGeometry(COVER_SIZE, COVER_SIZE, Math.max(0.002, th));
+        labSleeveMesh.geometry = labBoxGeo;
+
+        flowBoxGeo.dispose();
+        flowBoxGeo = new THREE.BoxGeometry(COVER_SIZE, COVER_SIZE, Math.max(0.002, th));
+        for (const s of flowSlots) s.mesh.geometry = flowBoxGeo;
+      }
+
+      function syncInputsAndJson() {
+        document.querySelectorAll("input[data-path]").forEach((el) => {
+          const path = el.dataset.path;
+          const val = getAtPath(config, path);
+          el.value = String(val);
+          const key = path.split(".")[1];
+          const labelEl = document.getElementById(`val-${key}`);
+          if (labelEl) {
+            if (key === "mode") labelEl.textContent = val >= 0.5 ? "1 (CD)" : "0 (Vinyle)";
+            else if (Number.isInteger(Number(el.step))) labelEl.textContent = String(val);
+            else labelEl.textContent = Number(val).toFixed(el.step.includes("00") ? 3 : 2);
+          }
+        });
+
+        // Update shaders & geometry from config
+        const d = config.disc;
+        for (const mat of [labDiscMat, labDiscReflMat]) {
+          mat.uniforms.uMode.value = d.mode;
+          mat.uniforms.uRealism.value = d.realism;
+          mat.uniforms.uBaseSilver.value = d.baseSilver;
+          mat.uniforms.uStriationStrength.value = d.striationStrength;
+          mat.uniforms.uStriationFreq.value = d.striationFreq;
+          mat.uniforms.uRayIntensity.value = d.rayIntensity;
+          mat.uniforms.uRaySharpness.value = d.raySharpness;
+          mat.uniforms.uRayAngle.value = d.rayAngle;
+          mat.uniforms.uRaySecondary.value = d.raySecondary;
+          mat.uniforms.uSpectrumSpread.value = d.spectrumSpread;
+          mat.uniforms.uRayWobble.value = d.rayWobble;
+          mat.uniforms.uSpinSheen.value = d.spinSheen;
+          mat.uniforms.uMatrixMark.value = d.matrixMark;
+          mat.uniforms.uOpacity.value = d.reflectionOpacity;
+          mat.uniforms.uBlur.value = d.reflectionBlur;
+        }
+        labSleeveReflMat.uniforms.uOpacity.value = d.reflectionOpacity;
+        labSleeveReflMat.uniforms.uBlur.value = d.reflectionBlur;
+        for (const s of flowSlots) {
+          s.reflMat.uniforms.uBlur.value = d.reflectionBlur;
+          s.refl.position.y = -(COVER_SIZE / 2 + REFLECTION_HEIGHT / 2 + d.reflectionGap);
+        }
+
+        const slideWorld = d.discSlide * COVER_SIZE;
+        const zDisc = -(config.flow.coverThickness / 2 + 0.035);
+        labDiscMesh.position.set(slideWorld, 0, zDisc);
+        labDiscReflMesh.position.set(
+          slideWorld,
+          -(COVER_SIZE / 2 + REFLECTION_HEIGHT / 2 + d.reflectionGap),
+          zDisc,
+        );
+        labSleeveRefl.position.set(
+          0,
+          -(COVER_SIZE / 2 + REFLECTION_HEIGHT / 2 + d.reflectionGap),
+          0,
+        );
+        labDiscReflMat.uniforms.uClipLeftUv.value = Math.max(
+          0,
+          Math.min(1, (COVER_SIZE / 2 - (slideWorld - DISC_SIZE / 2)) / DISC_SIZE),
+        );
+
+        const overlaps = checkFlowOverlap();
+        const dot = document.getElementById("overlap-dot");
+        const text = document.getElementById("overlap-text");
+        dot.classList.toggle("warn", overlaps);
+        text.textContent = overlaps ? "Chevauchement détecté !" : "Aucun chevauchement (0..1)";
+
+        document.getElementById("json-preview").textContent = JSON.stringify(config, null, 2);
+      }
+
+      document.querySelectorAll("input[data-path]").forEach((el) => {
+        el.addEventListener("input", () => {
+          const val = parseFloat(el.value);
+          setAtPath(config, el.dataset.path, val);
+          if (el.dataset.path === "flow.coverThickness") {
+            rebuildSleeveGeometries();
+          }
+          syncInputsAndJson();
+        });
+      });
+
+      // Tabs
+      document.getElementById("tab-disc").addEventListener("click", () => {
+        activeTab = "disc";
+        discLabGroup.visible = true;
+        flowLabGroup.visible = false;
+        document.getElementById("tab-disc").classList.add("active");
+        document.getElementById("tab-flow").classList.remove("active");
+        document.getElementById("panel-disc").classList.remove("hidden");
+        document.getElementById("panel-flow").classList.add("hidden");
+        document.getElementById("disc-transport").classList.remove("hidden");
+        document.getElementById("flow-transport").classList.add("hidden");
+        document.getElementById("hud-mode-label").innerHTML = "<strong>Labo Disque</strong>";
+      });
+
+      document.getElementById("tab-flow").addEventListener("click", () => {
+        activeTab = "flow";
+        discLabGroup.visible = false;
+        flowLabGroup.visible = true;
+        document.getElementById("tab-flow").classList.add("active");
+        document.getElementById("tab-disc").classList.remove("active");
+        document.getElementById("panel-flow").classList.remove("hidden");
+        document.getElementById("panel-disc").classList.add("hidden");
+        document.getElementById("flow-transport").classList.remove("hidden");
+        document.getElementById("disc-transport").classList.add("hidden");
+        document.getElementById("hud-mode-label").innerHTML =
+          "<strong>Labo Cover Flow &amp; Épaisseur</strong>";
+      });
+
+      // Disc presets & controls
+      document.getElementById("preset-cd-rays").addEventListener("click", () => {
+        Object.assign(config.disc, DEFAULT_CONFIG.disc, { mode: 1 });
+        syncInputsAndJson();
+      });
+      document.getElementById("preset-cd-soft").addEventListener("click", () => {
+        Object.assign(config.disc, DEFAULT_CONFIG.disc, {
+          mode: 1,
+          baseSilver: 0.58,
+          rayIntensity: 0.24,
+          raySharpness: 6.0,
+          raySecondary: 0.1,
+          striationStrength: 0.01,
+          striationFreq: 220,
+          spinSheen: 0.035,
+          matrixMark: 0.05,
+        });
+        syncInputsAndJson();
+      });
+      document.getElementById("preset-vinyl").addEventListener("click", () => {
+        Object.assign(config.disc, DEFAULT_CONFIG.disc, {
+          mode: 0,
+          spinSpeed: 3.49,
+        });
+        syncInputsAndJson();
+      });
+
+      document.getElementById("btn-disc-play").addEventListener("click", (e) => {
+        discPlaying = !discPlaying;
+        e.currentTarget.textContent = discPlaying ? "Pause rotation" : "Reprendre";
+      });
+      document.getElementById("btn-disc-reset-angle").addEventListener("click", () => {
+        discRotation = 0;
+      });
+
+      document.querySelectorAll("button[data-cover]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          coverVariant = btn.dataset.cover;
+          document
+            .querySelectorAll("button[data-cover]")
+            .forEach((b) => b.classList.toggle("active", b === btn));
+          const tex =
+            coverVariant === "light"
+              ? coverTexLight
+              : coverVariant === "color"
+                ? coverTexColor
+                : coverTexDark;
+          labCoverMat.uniforms.uMap.value = tex;
+          labSpineMat.uniforms.uMap.value = tex;
+          labSleeveReflMat.uniforms.uMap.value = tex;
+          labDiscMat.uniforms.uLabelMap.value = tex;
+          labDiscReflMat.uniforms.uLabelMap.value = tex;
+        });
+      });
+
+      // Flow transport & drag
+      const scrubInput = document.getElementById("scrub-position");
+      const scrubVal = document.getElementById("scrub-val");
+      document.getElementById("btn-flow-prev").addEventListener("click", () => {
+        flowTarget = Math.max(0, Math.round(flowTarget) - 1);
+      });
+      document.getElementById("btn-flow-next").addEventListener("click", () => {
+        flowTarget = Math.min(6, Math.round(flowTarget) + 1);
+      });
+      scrubInput.addEventListener("input", () => {
+        flowTarget = parseFloat(scrubInput.value);
+        flowScroll = flowTarget;
+        scrubVal.textContent = flowScroll.toFixed(2);
+      });
+
+      let dragging = false;
+      let dragStartX = 0;
+      host.addEventListener("pointerdown", (e) => {
+        if (activeTab !== "flow") return;
+        dragging = true;
+        dragStartX = e.clientX;
+      });
+      window.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - dragStartX;
+        dragStartX = e.clientX;
+        flowTarget = Math.max(0, Math.min(6, flowTarget - dx / 180));
+        flowScroll = flowTarget;
+      });
+      window.addEventListener("pointerup", () => {
+        if (dragging) {
+          dragging = false;
+          flowTarget = Math.round(flowTarget);
+        }
+      });
+
+      // Copy & Reset
+      document.getElementById("btn-copy-json").addEventListener("click", async (e) => {
+        const btn = e.currentTarget;
+        await navigator.clipboard.writeText(JSON.stringify(config, null, 2));
+        const orig = btn.textContent;
+        btn.textContent = "Config copiée !";
+        setTimeout(() => (btn.textContent = orig), 1600);
+      });
+
+      document.getElementById("btn-reset").addEventListener("click", () => {
+        Object.assign(config.disc, DEFAULT_CONFIG.disc);
+        Object.assign(config.flow, DEFAULT_CONFIG.flow);
+        rebuildSleeveGeometries();
+        syncInputsAndJson();
+      });
+
+      // Resize
+      function resize() {
+        const w = Math.max(1, host.clientWidth);
+        const h = Math.max(1, host.clientHeight);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(w, h, false);
+      }
+      new ResizeObserver(resize).observe(host);
+      resize();
+      syncInputsAndJson();
+
+      // Main Render Loop
+      let lastTime = 0;
+      const metricsEl = document.getElementById("hud-metrics");
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = lastTime ? Math.min(0.05, (now - lastTime) / 1000) : 1 / 60;
+        lastTime = now;
+
+        if (activeTab === "disc") {
+          camera.position.set(config.disc.discSlide * COVER_SIZE * 0.42, 0, 5.4);
+          camera.lookAt(config.disc.discSlide * COVER_SIZE * 0.42, 0, 0);
+          if (discPlaying) {
+            discRotation = (discRotation + config.disc.spinSpeed * dt) % TAU;
+          }
+          labDiscMat.uniforms.uRotation.value = discRotation;
+          labDiscReflMat.uniforms.uRotation.value = discRotation;
+          metricsEl.textContent = `angle ${discRotation.toFixed(2)} rad (${Math.round((discRotation / TAU) * 360)}°) · boucle 2π exacte`;
+        } else {
+          camera.position.set(0, 0, 6.2);
+          camera.lookAt(0, 0, 0);
+          if (!dragging) {
+            flowScroll += (flowTarget - flowScroll) * (1 - Math.exp(-config.flow.snapStiffness * dt));
+            if (Math.abs(flowTarget - flowScroll) < 0.0008) flowScroll = flowTarget;
+          }
+          scrubInput.value = flowScroll.toFixed(3);
+          scrubVal.textContent = flowScroll.toFixed(2);
+          for (let i = 0; i < flowSlots.length; i++) {
+            const tr = computeFlowTransform(i - flowScroll);
+            const s = flowSlots[i];
+            s.group.position.set(tr.x, 0, tr.z);
+            s.group.rotation.set(0, tr.rotationY, 0);
+            s.group.scale.setScalar(tr.scale);
+            s.coverMat.uniforms.uBrightness.value = tr.brightness;
+            s.spineMat.uniforms.uBrightness.value = tr.brightness;
+            s.reflMat.uniforms.uOpacity.value = tr.brightness * config.disc.reflectionOpacity;
+          }
+          metricsEl.textContent = `scrollPos ${flowScroll.toFixed(3)} · épaisseur ${config.flow.coverThickness.toFixed(3)}`;
+        }
+
+        renderer.render(scene, camera);
+      }
+      requestAnimationFrame(animate);
+    </script>
+  </body>
+</html>

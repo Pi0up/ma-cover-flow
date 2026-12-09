@@ -247,7 +247,7 @@ export function computeDiscSpinBlur(
   return Math.max(0, Math.min(1, angularVelocity / CD_REALISTIC_ANGULAR_VELOCITY));
 }
 
-export const DISC_ACTIVE_EJECT_RATIO = 0.4;
+export const DISC_ACTIVE_EJECT_RATIO = 0.45;
 export const DISC_INSPECT_EJECT_RATIO = 0.28;
 export const DISC_STANDBY_EJECT_RATIO = 0.23;
 

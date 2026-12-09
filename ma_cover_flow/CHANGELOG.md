@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.12
+
+- Applied tuned optical CD shader values (`discShaders.ts`, `disc.ts`): seamless `2π`-periodic rotation with zero loop seam, focused conical rainbow rays instead of full-disc iridescence, ultra-subtle striations, `0.45` slide-out ratio, and refined `20%` / `0.008` blur / `0.03` floating floor reflections.
+- Applied tuned Cover Flow geometry (`layout.ts`, `useCoverFlowScene.ts`, `useCoverFlowPhysics.ts`): subtle `0.02` sleeve thickness, `60°` default tilt, `1.5` center offset, `0.71` side spacing, and silky `rotPower = 2.8` / `hermiteBoost = 0.92` / `SNAP_STIFFNESS = 11` transitions.
+
 ## 0.10.11
 
 - Reworked the cover transition curve into a continuous C1 cubic Hermite spline (`layout.ts`) with smoother snap damping (`useCoverFlowPhysics.ts`) so sleeves stay closer together without stalling, jerking, or overlapping.

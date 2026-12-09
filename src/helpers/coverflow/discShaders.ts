@@ -139,16 +139,18 @@ const SHARED_DISC_EVAL = `
     float innerClampRing = 1.0 - smoothstep(0.142, 0.152, r);
     float mirrorBand = smoothstep(0.145, 0.154, r) * (1.0 - smoothstep(0.162, 0.172, r));
 
-    // Fixed-angle prismatic iridescence, gently shifting as the disc turns in calm mode and livelier in realistic mode
-    float spinPhase = rotation * (0.45 + 0.55 * realism);
-    float prismPhase = worldAngle * 3.0 + r * 11.0 + spinPhase;
-    float prismLobe = pow(abs(sin(worldAngle * 2.0 - 0.72 + sin(rotation * 0.7) * (0.06 + 0.08 * realism))), 4.5);
-    float prismSecondary = pow(abs(sin(worldAngle * 2.0 + 0.85 - sin(rotation * 0.5) * (0.04 + 0.06 * realism))), 7.5);
-    vec3 rainbow = 0.50 + 0.50 * cos(prismPhase + vec3(0.0, 2.094, 4.188));
+    // Strictly 2pi-periodic conical diffraction rays & spectral dispersion
+    float rayShift = sin(rotation) * 0.055 * realism;
+    float primaryRay = pow(abs(sin(worldAngle * 2.0 + 0.39 + rayShift)), 13.5);
+    float secondaryRay = pow(abs(sin(worldAngle * 2.0 + 0.39 + 1.5708 - rayShift * 0.6)), 16.2);
+    float whiteCore = pow(abs(sin(worldAngle * 2.0 + 0.39 + rayShift * 0.4)), 28.35);
+
+    float prismPhase = worldAngle * 4.5 + r * 12.6 + sin(rotation) * (0.28 * realism);
+    vec3 spectrum = 0.52 + 0.48 * cos(prismPhase + vec3(0.0, 2.094, 4.188));
     float outerEdge = smoothstep(0.482, 0.495, r);
 
     // Clear polycarbonate inner clamping hub
-    vec3 clampColor = vec3(0.42, 0.45, 0.52) + rainbow * prismLobe * (0.22 + 0.14 * realism);
+    vec3 clampColor = vec3(0.42, 0.45, 0.52) + spectrum * primaryRay * (0.18 + 0.08 * realism);
     float clampAlpha = 0.48;
 
     vec3 surfaceColor;
@@ -156,46 +158,39 @@ const SHARED_DISC_EVAL = `
 
     if (hasDiscArt > 0.5) {
       vec4 art = sampleAngularBlur(uDiscArtMap, p, rotation, spinBlur);
-      vec3 metallicBase = vec3(0.68, 0.71, 0.76) + rainbow * prismLobe * (0.30 + 0.18 * realism);
+      vec3 metallicBase = vec3(0.68, 0.71, 0.76) + spectrum * primaryRay * (0.24 + 0.14 * realism);
       surfaceColor = mix(metallicBase, art.rgb, art.a);
-      surfaceColor += (rainbow * prismLobe * (0.14 + 0.14 * realism) + vec3(0.12) * prismSecondary);
-      surfaceColor += vec3(0.24) * outerEdge + vec3(0.32) * mirrorBand;
+      surfaceColor += (spectrum * primaryRay * (0.12 + 0.10 * realism) + vec3(0.10) * secondaryRay);
+      surfaceColor += vec3(0.22) * outerEdge + vec3(0.30) * mirrorBand;
     } else {
-      // Pure metallic silver optical Compact Disc with alias-free concentric data striations,
-      // vibrant multicolor diffraction lobes, and crisp rotating optical sheen in both Calm and Realistic modes
+      // Pure metallic silver optical Compact Disc with subtle 300-freq striations,
+      // crisp focused conical diffraction rays, and seamless 2pi-periodic spin cues
       float dataZone = smoothstep(0.175, 0.188, r) * (1.0 - smoothstep(0.456, 0.468, r));
-      float microTrackA = (sin(r * 240.0) * 0.5 + 0.5) * 0.045 * dataZone;
-      float microTrackB = (sin(r * 480.0 + 1.1) * 0.5 + 0.5) * 0.025 * dataZone;
-      float dataBoundaryRing = smoothstep(0.004, 0.0, abs(r - 0.460)) * 0.12;
-      float innerStackRing = smoothstep(0.0035, 0.0, abs(r - 0.182)) * 0.14;
+      float microTrackA = (sin(r * 300.0) * 0.5 + 0.5) * 0.008 * dataZone;
+      float microTrackB = (sin(r * 570.0 + 1.1) * 0.5 + 0.5) * 0.004 * dataZone;
+      float dataBoundaryRing = smoothstep(0.004, 0.0, abs(r - 0.460)) * 0.10;
+      float innerStackRing = smoothstep(0.0035, 0.0, abs(r - 0.182)) * 0.12;
 
       float phaseAngle = worldAngle + rotation;
       float spinAtten = 1.0 - spinBlur * 0.55;
-      float rotBrushed = sin(phaseAngle * 2.0 + r * 8.0) * 0.085 * dataZone * spinAtten;
-      float rotSector = sin(phaseAngle * 6.0 - r * 14.0) * 0.045 * dataZone * (1.0 - spinBlur * 0.65);
+      float rotBrushed = sin(phaseAngle * 2.0 + r * 6.0) * 0.015 * dataZone * spinAtten;
+      float rotSector = sin(phaseAngle * 6.0 - r * 10.0) * 0.00675 * dataZone * (1.0 - spinBlur * 0.65);
 
-      float matrixBand = smoothstep(0.006, 0.0, abs(r - 0.160));
-      float matrixTicks = smoothstep(0.35, 0.85, sin(phaseAngle * 14.0)) * smoothstep(0.1, 0.6, sin(phaseAngle * 2.0));
-      float matrixMark = matrixBand * matrixTicks * 0.24 * (1.0 - spinBlur * 0.70);
-
-      float conicalPrism = pow(
-        abs(sin(worldAngle * 2.0 - 0.72 + sin(rotation * 0.6) * (0.05 + 0.07 * realism))),
-        3.5
-      );
-      float sharpPrismCore = pow(abs(sin(worldAngle * 2.0 - 0.72)), 12.0);
-      vec3 spectrum = 0.50 + 0.50 * cos(prismPhase * 1.15 + r * 14.0 + vec3(0.0, 2.094, 4.188));
+      float matrixBand = smoothstep(0.0055, 0.0, abs(r - 0.160));
+      float matrixTicks = smoothstep(0.40, 0.88, sin(phaseAngle * 14.0)) * smoothstep(0.10, 0.65, sin(phaseAngle * 2.0));
+      float matrixMark = matrixBand * matrixTicks * 0.11 * (1.0 - spinBlur * 0.70);
 
       vec3 silverBase =
-        vec3(0.46, 0.49, 0.55) + vec3(microTrackA + microTrackB + rotBrushed + rotSector);
+        vec3(0.50, 0.53, 0.58) + vec3(microTrackA + microTrackB + rotBrushed + rotSector);
       silverBase +=
         spectrum *
-        (conicalPrism * (0.48 + 0.16 * realism) + prismSecondary * 0.30 + sharpPrismCore * 0.22) *
-        (0.35 + 0.65 * dataZone);
-      silverBase += vec3(0.90, 0.94, 1.0) * (prismSecondary * 0.16 + sharpPrismCore * 0.18);
-      silverBase += rimColor * (0.08 + conicalPrism * 0.12);
+        (primaryRay * 0.23 + secondaryRay * 0.15) *
+        (0.25 + 0.75 * dataZone);
+      silverBase += vec3(0.92, 0.96, 1.0) * (whiteCore * 0.22 + secondaryRay * 0.08);
+      silverBase += rimColor * (0.06 + primaryRay * 0.10);
       silverBase +=
-        vec3(0.24) * outerEdge +
-        vec3(0.34) * mirrorBand +
+        vec3(0.22) * outerEdge +
+        vec3(0.30) * mirrorBand +
         vec3(dataBoundaryRing + innerStackRing + matrixMark);
       surfaceColor = silverBase;
     }
@@ -252,7 +247,7 @@ export const DISC_REFLECTION_FRAGMENT_SHADER = `
     vec2 mirrorUv = vec2(vUv.x, (1.0 - vUv.y) * 0.6699 - 0.0263);
 
     // Soft frosted-floor blur matching the album cover reflection without dark edge fringing
-    float rBlur = 0.013 + (1.0 - vUv.y) * 0.014;
+    float rBlur = 0.008 + (1.0 - vUv.y) * 0.008;
     float d = rBlur * 0.7071;
 
     vec4 s0 = evaluateDisc(mirrorUv, uMode, uRotation, uHasDiscArt, uRimColor, uRealism, uSpinBlur);

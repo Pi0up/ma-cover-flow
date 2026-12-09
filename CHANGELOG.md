@@ -5,6 +5,12 @@ All notable changes to `ma-cover-flow` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.12] - 2026-12-09
+
+### Changed
+- Applied tuned optical CD shader parameters (`discShaders.ts`): strictly `2π`-periodic harmonic rotation (eliminating end-of-revolution loops), localized conical rainbow diffraction rays (`raySharpness = 13.5`, `rayAngle = 0.39`, `spectrumSpread = 4.5`, `rayIntensity = 0.23`, `raySecondary = 0.15`), ultra-fine concentric striations (`300.0` freq at `0.008` contrast), `0.45` disc slide-out (`DISC_ACTIVE_EJECT_RATIO`), and balanced floor reflection blur/gap/opacity (`0.008`, `0.03`, `20%`).
+- Refined Cover Flow 3D layout & kinematics (`layout.ts`, `useCoverFlowScene.ts`, `useCoverFlowPhysics.ts`, `settings.ts`, and `cover_flow/__init__.py`) to `coverThickness = 0.02`, `centerOffset = 1.5`, `sideSpacing = 0.71`, `sideAngleDeg = 60`, `sideDepth = -1.1`, `rotPower = 2.8`, `hermiteBoost = 0.92`, and `SNAP_STIFFNESS = 11`.
+
 ## [0.10.11] - 2026-12-09
 
 ### Changed

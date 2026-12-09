@@ -65,10 +65,10 @@ export interface CoverFlowSceneOptions {
 }
 
 const COVER_SIZE = 2.2;
-const COVER_THICKNESS = 0.055;
+const COVER_THICKNESS = 0.02;
 const DISC_SIZE = COVER_SIZE * 0.95;
 const REFLECTION_HEIGHT = 1.4;
-const REFLECTION_GAP = 0.055;
+const REFLECTION_GAP = 0.03;
 const MAX_TEXTURE_CACHE = 48;
 const MAX_PIXEL_RATIO = 2;
 const INSPECT_LERP_SPEED = 7.5;
@@ -195,7 +195,7 @@ const REFLECTION_FRAGMENT_SHADER = `
     vec2 sampleUv = vec2(vUv.x, (1.0 - vUv.y) * 0.6364);
 
     // Progressive frosted-floor blur that softens further away from the sleeve
-    float floorBlur = 0.016 + (1.0 - vUv.y) * 0.018 + uBlur * 0.024;
+    float floorBlur = 0.008 + (1.0 - vUv.y) * 0.008 + uBlur * 0.024;
     vec4 tex = sampleFloorBlur(uMap, sampleUv, floorBlur);
 
     // Balanced floor reflection: dimmer than the cover, clearly responsive up to 100%, with zero drop shadow

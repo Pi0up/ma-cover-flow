@@ -42,14 +42,14 @@ export interface CoverFlowLayoutConfig {
 
 export const DEFAULT_LAYOUT_CONFIG: CoverFlowLayoutConfig = {
   visibleRadius: 7,
-  centerOffset: 1.55,
-  sideSpacing: 0.62,
-  sideDepth: -1.15,
+  centerOffset: 1.5,
+  sideSpacing: 0.71,
+  sideDepth: -1.1,
   centerZ: 0.55,
-  sideAngleRad: (58 * Math.PI) / 180,
+  sideAngleRad: (60 * Math.PI) / 180,
   centerScale: 1.08,
   sideScale: 0.9,
-  reflectionStrength: 0.48,
+  reflectionStrength: 0.2,
   blurScale: 1,
   dimScale: 1,
   standbyRecessionScale: 1,
@@ -122,10 +122,10 @@ export function computeCoverTransform(
   }
 
   // Smooth C1 cubic Hermite X curve & ease-out rotation so adjacent sleeves glide tightly together
-  // with continuous velocity across |delta| = 1 and zero 3D overlap (including 0.055 sleeve thickness)
+  // with continuous velocity across |delta| = 1 and zero 3D overlap (including 0.02 sleeve thickness)
   const sideFactor = smoothstep(0, 1, absDelta);
   const unitDelta = Math.min(1, absDelta);
-  const rotFactor = 1 - Math.pow(1 - unitDelta, 3);
+  const rotFactor = 1 - Math.pow(1 - unitDelta, 2.8);
   const zFactor = sideFactor;
   const extraSteps = Math.max(0, absDelta - 1);
 
@@ -148,12 +148,12 @@ export function computeCoverTransform(
 
   const centerOff = config.centerOffset;
   const sideSpace = config.sideSpacing;
-  const midRot = config.sideAngleRad * 0.875;
+  const midRot = config.sideAngleRad * (1 - Math.pow(0.5, 2.8));
   const midScale = (config.centerScale + config.sideScale) * 0.5;
-  const minMidX = (1.1 * Math.cos(midRot) + 0.0275 * Math.sin(midRot)) * midScale + 0.03;
+  const minMidX = (1.1 * Math.cos(midRot) + 0.01 * Math.sin(midRot)) * midScale + 0.03;
   const requiredV0 = sideSpace + 8 * Math.max(0, minMidX - 0.5 * centerOff);
   const v0 = clamp(
-    Math.max(centerOff * 1.08, requiredV0),
+    Math.max(centerOff * 0.92, requiredV0),
     sideSpace,
     Math.max(sideSpace, 3 * centerOff - sideSpace),
   );
