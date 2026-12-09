@@ -5,6 +5,12 @@ All notable changes to `ma-cover-flow` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1] - 2026-12-09
+
+### Changed
+- Deepened Ambient Standby Mode visuals: neighboring covers now spread wider, recede further in depth, dim dramatically in luminance, and soften further in optical blur while staying 100% opaque.
+- Dimmed the dynamic ambient backdrop glow and WebGL rim light softly during standby for a low-light cinema listening atmosphere.
+
 ## [0.3.0] - 2026-12-09
 
 ### Added
