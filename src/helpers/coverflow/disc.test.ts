@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   CD_ANGULAR_VELOCITY,
   CD_REALISTIC_ANGULAR_VELOCITY,
+  computeDiscReflectionClipUv,
   computeDiscSpinBlur,
   computeDiscTarget,
   createInitialDiscState,
@@ -157,5 +158,18 @@ describe("coverflow disc physics helper", () => {
     );
     expect(computeDiscSpinBlur(CD_REALISTIC_ANGULAR_VELOCITY, "cd", "calm")).toBe(0);
     expect(computeDiscSpinBlur(VINYL_REALISTIC_ANGULAR_VELOCITY, "vinyl", "realistic")).toBe(0);
+  });
+
+  it("clips disc reflection UV cleanly at the sleeve right edge", () => {
+    const coverSize = 2.2;
+    const discSize = coverSize * 0.95;
+
+    // Retracted inside sleeve -> fully clipped (clip UV > 1)
+    expect(computeDiscReflectionClipUv(0, coverSize, discSize)).toBeGreaterThan(1);
+
+    // Ejected by 40% of cover width -> only protruding ~39.5% right arc remains visible
+    const clipUv = computeDiscReflectionClipUv(coverSize * 0.4, coverSize, discSize);
+    expect(clipUv).toBeGreaterThan(0.58);
+    expect(clipUv).toBeLessThan(0.63);
   });
 });

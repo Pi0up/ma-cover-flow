@@ -145,6 +145,19 @@ export function computeDiscSpinBlur(
 }
 
 /**
+ * Computes the horizontal UV threshold on the disc mesh matching the right edge of the cover sleeve,
+ * so the semi-transparent floor reflection never bleeds through the reflected album cover.
+ */
+export function computeDiscReflectionClipUv(
+  localSlideX: number,
+  coverSize: number,
+  discSize: number,
+): number {
+  if (discSize <= 0) return 1;
+  return 0.5 + (coverSize * 0.5 - localSlideX) / discSize;
+}
+
+/**
  * Advances disc slide-out and turntable motor inertia cleanly by `dtSeconds`.
  */
 export function stepDiscPhysics(

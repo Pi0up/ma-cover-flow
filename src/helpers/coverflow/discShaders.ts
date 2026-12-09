@@ -206,16 +206,22 @@ export const DISC_REFLECTION_FRAGMENT_SHADER = `
   uniform float uOpacity;
   uniform float uRealism;
   uniform float uSpinBlur;
+  uniform float uClipLeftUv;
   varying vec2 vUv;
 
   ${SHARED_DISC_EVAL}
 
   void main() {
+    // Strictly clip away the portion of the disc reflection hidden behind the album cover
+    float sleeveOccMask = smoothstep(uClipLeftUv - 0.003, uClipLeftUv + 0.003, vUv.x);
+    if (sleeveOccMask <= 0.004) discard;
+
     vec2 sampleUv = vec2(vUv.x, 1.0 - (1.0 - vUv.y) * 0.64);
     vec4 disc = evaluateDisc(sampleUv, uMode, uRotation, uHasDiscArt, uRimColor, uRealism, uSpinBlur);
     float fade = pow(clamp(vUv.y, 0.0, 1.0), 1.95);
-    float alpha = disc.a * fade * uOpacity;
+    float contactShadow = mix(0.65, 1.0, smoothstep(uClipLeftUv, uClipLeftUv + 0.045, vUv.x));
+    float alpha = disc.a * sleeveOccMask * fade * uOpacity;
     if (alpha <= 0.004) discard;
-    gl_FragColor = vec4(disc.rgb * 0.82, alpha);
+    gl_FragColor = vec4(disc.rgb * 0.82 * contactShadow, alpha);
   }
 `;

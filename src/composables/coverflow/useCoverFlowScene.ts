@@ -7,6 +7,7 @@ import {
   type RgbColor,
 } from "@/helpers/coverflow/color";
 import {
+  computeDiscReflectionClipUv,
   computeDiscSpinBlur,
   computeDiscTarget,
   createInitialDiscState,
@@ -440,6 +441,7 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
           uOpacity: { value: 0 },
           uRealism: { value: 0 },
           uSpinBlur: { value: 0 },
+          uClipLeftUv: { value: 1 },
         },
         vertexShader: DISC_VERTEX_SHADER,
         fragmentShader: DISC_REFLECTION_FRAGMENT_SHADER,
@@ -676,6 +678,11 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
         discReflectionMesh.material.uniforms.uOpacity.value = reflectionOpacity;
         discReflectionMesh.material.uniforms.uRealism.value = realismVal;
         discReflectionMesh.material.uniforms.uSpinBlur.value = spinBlurVal;
+        discReflectionMesh.material.uniforms.uClipLeftUv.value = computeDiscReflectionClipUv(
+          localSlideX,
+          COVER_SIZE,
+          DISC_SIZE,
+        );
       } else {
         discGroup.visible = false;
       }
