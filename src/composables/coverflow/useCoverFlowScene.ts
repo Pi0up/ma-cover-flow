@@ -1,0 +1,475 @@
+import { ref, type Ref } from "vue";
+import * as THREE from "three";
+import {
+  DEFAULT_AMBIENT_COLOR,
+  extractAmbientColorFromImage,
+  lerpRgb,
+  type RgbColor,
+} from "@/helpers/coverflow/color";
+import { getAlbumCoverUrl } from "@/helpers/coverflow/imageUrl";
+import {
+  computeCoverTransform,
+  computeVisibleWindow,
+  DEFAULT_LAYOUT_CONFIG,
+} from "@/helpers/coverflow/layout";
+import { api } from "@/plugins/api";
+import type { Album } from "@/plugins/api/interfaces";
+
+interface CoverSlot {
+  group: THREE.Group;
+  coverMesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>;
+  reflectionMesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
+  albumIndex: number;
+  albumUri: string;
+}
+
+interface TextureCacheEntry {
+  texture: THREE.Texture;
+  lastUsed: number;
+}
+
+export interface CoverFlowSceneOptions {
+  albums: Ref<Album[]>;
+  scrollPosition: Ref<number>;
+  isInspecting: Ref<boolean>;
+  isMobile: Ref<boolean>;
+  reducedMotion: Ref<boolean>;
+  ambientColor: Ref<RgbColor>;
+  stepPhysics: (dtSeconds: number) => boolean;
+  onColorExtracted: (albumUri: string, color: RgbColor) => void;
+}
+
+const COVER_SIZE = 2.2;
+const REFLECTION_HEIGHT = 1.4;
+const REFLECTION_GAP = 0.03;
+const MAX_TEXTURE_CACHE = 48;
+const MAX_PIXEL_RATIO = 2;
+const INSPECT_LERP_SPEED = 7.5;
+const CAMERA_FOV = 40;
+const BASE_CAMERA_Z = 6.2;
+const BASE_CAMERA_Y = 0.15;
+
+const REFLECTION_VERTEX_SHADER = `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const REFLECTION_FRAGMENT_SHADER = `
+  uniform sampler2D uMap;
+  uniform float uOpacity;
+  varying vec2 vUv;
+
+  void main() {
+    // Flip vertically and sample bottom portion of the album cover
+    vec2 sampleUv = vec2(vUv.x, 1.0 - (1.0 - vUv.y) * 0.64);
+    vec4 tex = texture2D(uMap, sampleUv);
+
+    // Smooth cinema floor fade (strongest near cover bottom edge, fading softly to 0)
+    float fade = pow(clamp(vUv.y, 0.0, 1.0), 2.15);
+    float alpha = fade * uOpacity * tex.a;
+    gl_FragColor = vec4(tex.rgb * 0.85, alpha);
+  }
+`;
+
+function createPlaceholderTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 64;
+  canvas.height = 64;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    const grad = ctx.createLinearGradient(0, 0, 64, 64);
+    grad.addColorStop(0, "#1c1f26");
+    grad.addColorStop(1, "#0d0f14");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 64, 64);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+export function useCoverFlowScene(options: CoverFlowSceneOptions) {
+  const webglAvailable = ref(true);
+  const contextLost = ref(false);
+
+  let containerEl: HTMLElement | null = null;
+  let renderer: THREE.WebGLRenderer | null = null;
+  let scene: THREE.Scene | null = null;
+  let camera: THREE.PerspectiveCamera | null = null;
+  let rimLight: THREE.PointLight | null = null;
+  let resizeObserver: ResizeObserver | null = null;
+  let rafId: number | null = null;
+  let lastFrameTime = 0;
+
+  let coverGeometry: THREE.PlaneGeometry | null = null;
+  let reflectionGeometry: THREE.PlaneGeometry | null = null;
+  let placeholderTexture: THREE.CanvasTexture | null = null;
+
+  const slots: CoverSlot[] = [];
+  const textureCache = new Map<string, TextureCacheEntry>();
+  const inflightLoads = new Set<string>();
+  const raycaster = new THREE.Raycaster();
+  const pointerNdc = new THREE.Vector2();
+
+  let inspectProgress = 0;
+  let currentLightRgb: RgbColor = { ...DEFAULT_AMBIENT_COLOR };
+  let isDisposed = false;
+
+  const handleContextLost = (event: Event) => {
+    event.preventDefault();
+    contextLost.value = true;
+  };
+
+  const handleContextRestored = () => {
+    contextLost.value = false;
+  };
+
+  function evictOldestTexturesIfNeeded(): void {
+    while (textureCache.size > MAX_TEXTURE_CACHE) {
+      let oldestKey: string | null = null;
+      let oldestTime = Infinity;
+      for (const [key, entry] of textureCache) {
+        if (entry.lastUsed < oldestTime) {
+          oldestTime = entry.lastUsed;
+          oldestKey = key;
+        }
+      }
+      if (!oldestKey) break;
+      const entry = textureCache.get(oldestKey);
+      entry?.texture.dispose();
+      textureCache.delete(oldestKey);
+    }
+  }
+
+  function applyTextureToMatchingSlots(albumUri: string, texture: THREE.Texture): void {
+    for (const slot of slots) {
+      if (slot.albumUri === albumUri) {
+        slot.coverMesh.material.map = texture;
+        slot.coverMesh.material.needsUpdate = true;
+        slot.reflectionMesh.material.uniforms.uMap.value = texture;
+      }
+    }
+  }
+
+  function requestCoverTexture(album: Album): THREE.Texture {
+    const cached = textureCache.get(album.uri);
+    if (cached) {
+      cached.lastUsed = performance.now();
+      return cached.texture;
+    }
+
+    const fallback = placeholderTexture ?? createPlaceholderTexture();
+    const url = getAlbumCoverUrl(album, api.baseUrl, 512);
+    if (!url || inflightLoads.has(album.uri)) {
+      return fallback;
+    }
+
+    inflightLoads.add(album.uri);
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.decoding = "async";
+
+    img.onload = () => {
+      inflightLoads.delete(album.uri);
+      if (isDisposed) return;
+
+      const texture = new THREE.Texture(img);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.generateMipmaps = true;
+      texture.minFilter = THREE.LinearMipmapLinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+      texture.anisotropy = Math.min(4, renderer?.capabilities.getMaxAnisotropy() ?? 1);
+      texture.needsUpdate = true;
+
+      textureCache.set(album.uri, {
+        texture,
+        lastUsed: performance.now(),
+      });
+      evictOldestTexturesIfNeeded();
+      applyTextureToMatchingSlots(album.uri, texture);
+
+      const extracted = extractAmbientColorFromImage(img);
+      options.onColorExtracted(album.uri, extracted);
+    };
+
+    img.onerror = () => {
+      inflightLoads.delete(album.uri);
+    };
+
+    img.src = url;
+    return fallback;
+  }
+
+  function buildSlotPool(): void {
+    if (!scene || !coverGeometry || !reflectionGeometry || !placeholderTexture) return;
+    const poolSize = DEFAULT_LAYOUT_CONFIG.visibleRadius * 2 + 3;
+
+    for (let i = 0; i < poolSize; i++) {
+      const group = new THREE.Group();
+      group.visible = false;
+
+      const coverMaterial = new THREE.MeshStandardMaterial({
+        map: placeholderTexture,
+        roughness: 0.38,
+        metalness: 0.04,
+        transparent: true,
+        opacity: 1,
+      });
+
+      const coverMesh = new THREE.Mesh(coverGeometry, coverMaterial);
+      coverMesh.position.set(0, 0, 0);
+
+      const reflectionMaterial = new THREE.ShaderMaterial({
+        uniforms: {
+          uMap: { value: placeholderTexture },
+          uOpacity: { value: 0.42 },
+        },
+        vertexShader: REFLECTION_VERTEX_SHADER,
+        fragmentShader: REFLECTION_FRAGMENT_SHADER,
+        transparent: true,
+        depthWrite: false,
+      });
+
+      const reflectionMesh = new THREE.Mesh(reflectionGeometry, reflectionMaterial);
+      reflectionMesh.position.set(0, -(COVER_SIZE / 2 + REFLECTION_HEIGHT / 2 + REFLECTION_GAP), 0);
+
+      group.add(coverMesh);
+      group.add(reflectionMesh);
+      scene.add(group);
+
+      slots.push({
+        group,
+        coverMesh,
+        reflectionMesh,
+        albumIndex: -1,
+        albumUri: "",
+      });
+    }
+  }
+
+  function syncSlotsAndCamera(dtSeconds: number): void {
+    if (!camera || !scene) return;
+
+    const targetInspect = options.isInspecting.value ? 1 : 0;
+    if (options.reducedMotion.value) {
+      inspectProgress = targetInspect;
+    } else {
+      inspectProgress += (targetInspect - inspectProgress) * (1 - Math.exp(-INSPECT_LERP_SPEED * dtSeconds));
+      if (Math.abs(targetInspect - inspectProgress) < 0.001) {
+        inspectProgress = targetInspect;
+      }
+    }
+
+    // Smooth camera framing: center during browsing, shifted cleanly during tracklist inspect
+    const aspect = camera.aspect || 1.6;
+    const portraitScale = aspect < 1 ? 1.38 : 1;
+    const baseZ = BASE_CAMERA_Z * portraitScale;
+
+    if (options.isMobile.value) {
+      camera.position.x = 0;
+      camera.position.y = BASE_CAMERA_Y - inspectProgress * 0.72;
+      camera.position.z = baseZ - inspectProgress * 0.5;
+      camera.lookAt(0, -inspectProgress * 0.78, 0);
+    } else {
+      const inspectShiftX = Math.min(1.55, Math.max(1.05, aspect * 0.85));
+      camera.position.x = inspectProgress * inspectShiftX;
+      camera.position.y = BASE_CAMERA_Y;
+      camera.position.z = baseZ - inspectProgress * 0.72;
+      camera.lookAt(inspectProgress * (inspectShiftX * 0.88), -0.08, 0);
+    }
+
+    // Gently tint rim light with active album ambient color
+    if (rimLight) {
+      const blendRate = options.reducedMotion.value ? 1 : Math.min(1, dtSeconds * 3.5);
+      currentLightRgb = lerpRgb(currentLightRgb, options.ambientColor.value, blendRate);
+      rimLight.color.setRGB(
+        currentLightRgb.r / 255,
+        currentLightRgb.g / 255,
+        currentLightRgb.b / 255,
+      );
+    }
+
+    const list = options.albums.value;
+    const scrollPos = options.scrollPosition.value;
+    const { start, end } = computeVisibleWindow(scrollPos, list.length);
+
+    let slotCursor = 0;
+    for (let idx = start; idx <= end && slotCursor < slots.length; idx++) {
+      const album = list[idx];
+      const slot = slots[slotCursor++];
+      const transform = computeCoverTransform(idx - scrollPos, inspectProgress);
+
+      slot.albumIndex = idx;
+      if (slot.albumUri !== album.uri) {
+        slot.albumUri = album.uri;
+        const texture = requestCoverTexture(album);
+        slot.coverMesh.material.map = texture;
+        slot.coverMesh.material.needsUpdate = true;
+        slot.reflectionMesh.material.uniforms.uMap.value = texture;
+      }
+
+      slot.group.visible = transform.visible;
+      slot.group.position.set(transform.x, transform.y, transform.z);
+      slot.group.rotation.set(0, transform.rotationY, 0);
+      slot.group.scale.setScalar(transform.scale);
+
+      slot.coverMesh.material.opacity = transform.opacity;
+      slot.reflectionMesh.material.uniforms.uOpacity.value = transform.reflectionOpacity;
+      slot.coverMesh.userData.albumIndex = idx;
+    }
+
+    for (let i = slotCursor; i < slots.length; i++) {
+      slots[i].group.visible = false;
+      slots[i].albumIndex = -1;
+    }
+  }
+
+  function resize(): void {
+    if (!containerEl || !renderer || !camera) return;
+    const width = Math.max(1, containerEl.clientWidth);
+    const height = Math.max(1, containerEl.clientHeight);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
+    renderer.setSize(width, height, false);
+  }
+
+  function animate(now: number): void {
+    if (isDisposed) return;
+    rafId = requestAnimationFrame(animate);
+
+    const dtSeconds = lastFrameTime ? (now - lastFrameTime) / 1000 : 1 / 60;
+    lastFrameTime = now;
+
+    options.stepPhysics(dtSeconds);
+    syncSlotsAndCamera(dtSeconds);
+
+    if (renderer && scene && camera && !contextLost.value) {
+      renderer.render(scene, camera);
+    }
+  }
+
+  function mount(element: HTMLElement): void {
+    isDisposed = false;
+    containerEl = element;
+
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        powerPreference: "high-performance",
+      });
+    } catch {
+      webglAvailable.value = false;
+      return;
+    }
+
+    webglAvailable.value = true;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
+    renderer.domElement.className = "block h-full w-full touch-none select-none";
+    renderer.domElement.addEventListener("webglcontextlost", handleContextLost, false);
+    renderer.domElement.addEventListener("webglcontextrestored", handleContextRestored, false);
+    containerEl.appendChild(renderer.domElement);
+
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(CAMERA_FOV, 16 / 9, 0.1, 40);
+    camera.position.set(0, BASE_CAMERA_Y, BASE_CAMERA_Z);
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 1.55);
+    scene.add(ambientLight);
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.25);
+    keyLight.position.set(0.4, 3.2, 5.5);
+    scene.add(keyLight);
+
+    rimLight = new THREE.PointLight(0x3b82f6, 3.2, 14, 1.6);
+    rimLight.position.set(0, 1.6, 2.4);
+    scene.add(rimLight);
+
+    coverGeometry = new THREE.PlaneGeometry(COVER_SIZE, COVER_SIZE);
+    reflectionGeometry = new THREE.PlaneGeometry(COVER_SIZE, REFLECTION_HEIGHT);
+    placeholderTexture = createPlaceholderTexture();
+
+    buildSlotPool();
+    resize();
+
+    resizeObserver = new ResizeObserver(() => resize());
+    resizeObserver.observe(containerEl);
+
+    lastFrameTime = 0;
+    rafId = requestAnimationFrame(animate);
+  }
+
+  function pickCoverIndex(clientX: number, clientY: number): number | null {
+    if (!renderer || !camera) return null;
+    const rect = renderer.domElement.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+
+    pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+    raycaster.setFromCamera(pointerNdc, camera);
+    const meshes = slots.filter((slot) => slot.group.visible).map((slot) => slot.coverMesh);
+    const hits = raycaster.intersectObjects(meshes, false);
+    if (hits.length === 0) return null;
+
+    const index = hits[0].object.userData.albumIndex;
+    return typeof index === "number" ? index : null;
+  }
+
+  function unmount(): void {
+    isDisposed = true;
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+
+    resizeObserver?.disconnect();
+    resizeObserver = null;
+
+    for (const slot of slots) {
+      slot.coverMesh.material.dispose();
+      slot.reflectionMesh.material.dispose();
+    }
+    slots.length = 0;
+
+    coverGeometry?.dispose();
+    coverGeometry = null;
+    reflectionGeometry?.dispose();
+    reflectionGeometry = null;
+    placeholderTexture?.dispose();
+    placeholderTexture = null;
+
+    for (const [, entry] of textureCache) {
+      entry.texture.dispose();
+    }
+    textureCache.clear();
+    inflightLoads.clear();
+
+    if (renderer) {
+      renderer.domElement.removeEventListener("webglcontextlost", handleContextLost);
+      renderer.domElement.removeEventListener("webglcontextrestored", handleContextRestored);
+      renderer.dispose();
+      renderer.domElement.remove();
+      renderer = null;
+    }
+
+    scene = null;
+    camera = null;
+    rimLight = null;
+    containerEl = null;
+  }
+
+  return {
+    webglAvailable,
+    contextLost,
+    mount,
+    unmount,
+    pickCoverIndex,
+  };
+}
