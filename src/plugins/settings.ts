@@ -4,6 +4,7 @@ import { SortField } from "@/plugins/api/interfaces";
 export type CoverDensity = "compact" | "balanced" | "spacious";
 export type LanguagePreference = "auto" | "en" | "fr";
 export type DiscMode = "vinyl" | "cd" | "off";
+export type DiscSpinStyle = "calm" | "realistic";
 
 export interface CoverFlowSettings {
   // Standby Mode
@@ -16,6 +17,7 @@ export interface CoverFlowSettings {
 
   // 3D Stage & Visuals
   discMode: DiscMode;
+  discSpinStyle: DiscSpinStyle;
   useDiscArt: boolean;
   reflectionIntensity: number; // 0..100
   ambientGlowEnabled: boolean;
@@ -44,6 +46,7 @@ export const DEFAULT_SETTINGS: CoverFlowSettings = {
   standbyAmbientOpacity: 40,
 
   discMode: "vinyl",
+  discSpinStyle: "calm",
   useDiscArt: true,
   reflectionIntensity: 48,
   ambientGlowEnabled: true,
@@ -74,6 +77,10 @@ function isLanguagePreference(value: unknown): value is LanguagePreference {
 
 function isDiscMode(value: unknown): value is DiscMode {
   return value === "vinyl" || value === "cd" || value === "off";
+}
+
+function isDiscSpinStyle(value: unknown): value is DiscSpinStyle {
+  return value === "calm" || value === "realistic";
 }
 
 function isSortField(value: unknown): value is SortField {
@@ -128,6 +135,9 @@ export function sanitizeSettings(
     ),
 
     discMode: isDiscMode(raw.discMode) ? raw.discMode : DEFAULT_SETTINGS.discMode,
+    discSpinStyle: isDiscSpinStyle(raw.discSpinStyle)
+      ? raw.discSpinStyle
+      : DEFAULT_SETTINGS.discSpinStyle,
     useDiscArt: bool("useDiscArt", DEFAULT_SETTINGS.useDiscArt),
     reflectionIntensity: num("reflectionIntensity", 0, 100, DEFAULT_SETTINGS.reflectionIntensity),
     ambientGlowEnabled: bool("ambientGlowEnabled", DEFAULT_SETTINGS.ambientGlowEnabled),

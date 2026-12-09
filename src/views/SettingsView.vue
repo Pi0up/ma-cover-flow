@@ -158,6 +158,44 @@
               </div>
             </div>
 
+            <!-- Disc Rotation Style (Calm / Realistic) -->
+            <div
+              :class="
+                cn(
+                  'flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between',
+                  settings.discMode === 'off' && 'pointer-events-none opacity-45',
+                )
+              "
+            >
+              <div>
+                <p class="text-sm font-medium text-zinc-100">
+                  {{ t("settings.visuals.disc_spin_style") }}
+                </p>
+                <p class="mt-0.5 text-xs text-zinc-400">
+                  {{ t("settings.visuals.disc_spin_style_desc") }}
+                </p>
+              </div>
+              <div class="inline-flex rounded-full border border-white/12 bg-zinc-950/80 p-1">
+                <button
+                  v-for="option in discSpinStyleOptions"
+                  :key="option.value"
+                  type="button"
+                  :disabled="settings.discMode === 'off'"
+                  :class="
+                    cn(
+                      'rounded-full px-3.5 py-1.5 text-xs font-medium transition',
+                      settings.discSpinStyle === option.value
+                        ? 'bg-white text-zinc-950'
+                        : 'text-zinc-300 hover:text-white',
+                    )
+                  "
+                  @click="settings.discSpinStyle = option.value"
+                >
+                  {{ option.label }}
+                </button>
+              </div>
+            </div>
+
             <SettingsSwitchRow
               v-model="settings.useDiscArt"
               :label="t('settings.visuals.use_discart')"
@@ -372,6 +410,7 @@ import {
   settings,
   type CoverDensity,
   type DiscMode,
+  type DiscSpinStyle,
   type LanguagePreference,
 } from "@/plugins/settings";
 
@@ -382,6 +421,11 @@ const discModeOptions = computed<Array<{ value: DiscMode; label: string }>>(() =
   { value: "vinyl", label: t("settings.visuals.disc_mode_vinyl") },
   { value: "cd", label: t("settings.visuals.disc_mode_cd") },
   { value: "off", label: t("settings.visuals.disc_mode_off") },
+]);
+
+const discSpinStyleOptions = computed<Array<{ value: DiscSpinStyle; label: string }>>(() => [
+  { value: "calm", label: t("settings.visuals.disc_spin_calm") },
+  { value: "realistic", label: t("settings.visuals.disc_spin_realistic") },
 ]);
 
 const densityOptions = computed<Array<{ value: CoverDensity; label: string }>>(() => [

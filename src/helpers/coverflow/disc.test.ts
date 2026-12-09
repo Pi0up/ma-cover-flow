@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   CD_ANGULAR_VELOCITY,
+  CD_REALISTIC_ANGULAR_VELOCITY,
+  computeDiscSpinBlur,
   computeDiscTarget,
   createInitialDiscState,
   isAlbumActiveOnPlayer,
   stepDiscPhysics,
   VINYL_ANGULAR_VELOCITY,
+  VINYL_REALISTIC_ANGULAR_VELOCITY,
 } from "@/helpers/coverflow/disc";
 import { MediaType, PlaybackState } from "@/plugins/api/interfaces";
 import { makeAlbum } from "../../../tests/fixtures/album";
@@ -113,5 +116,37 @@ describe("coverflow disc physics helper", () => {
     }
     expect(state.ejectProgress).toBeGreaterThan(0.99);
     expect(state.angularVelocity).toBe(0);
+  });
+
+  it("uses true 33.3 RPM for realistic vinyl and radial motion blur for realistic CD", () => {
+    const realisticVinyl = computeDiscTarget({
+      discMode: "vinyl",
+      discSpinStyle: "realistic",
+      isPlayingAlbumCentered: true,
+      centerDeltaAbs: 0,
+      isInspecting: false,
+      playbackState: PlaybackState.PLAYING,
+      reducedMotion: false,
+    });
+    expect(realisticVinyl.targetAngularVelocity).toBeCloseTo(VINYL_REALISTIC_ANGULAR_VELOCITY);
+    expect(realisticVinyl.targetAngularVelocity).toBeGreaterThan(VINYL_ANGULAR_VELOCITY * 2);
+
+    const realisticCd = computeDiscTarget({
+      discMode: "cd",
+      discSpinStyle: "realistic",
+      isPlayingAlbumCentered: true,
+      centerDeltaAbs: 0,
+      isInspecting: false,
+      playbackState: PlaybackState.PLAYING,
+      reducedMotion: false,
+    });
+    expect(realisticCd.targetAngularVelocity).toBeCloseTo(CD_REALISTIC_ANGULAR_VELOCITY);
+
+    expect(computeDiscSpinBlur(CD_REALISTIC_ANGULAR_VELOCITY, "cd", "realistic")).toBe(1);
+    expect(computeDiscSpinBlur(CD_REALISTIC_ANGULAR_VELOCITY / 2, "cd", "realistic")).toBeCloseTo(
+      0.5,
+    );
+    expect(computeDiscSpinBlur(CD_REALISTIC_ANGULAR_VELOCITY, "cd", "calm")).toBe(0);
+    expect(computeDiscSpinBlur(VINYL_REALISTIC_ANGULAR_VELOCITY, "vinyl", "realistic")).toBe(0);
   });
 });

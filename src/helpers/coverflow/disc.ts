@@ -1,5 +1,5 @@
 import { PlaybackState, type Album, type Player, type PlayerQueue } from "@/plugins/api/interfaces";
-import type { DiscMode } from "@/plugins/settings";
+import type { DiscMode, DiscSpinStyle } from "@/plugins/settings";
 
 export interface DiscPhysicsState {
   /** Slide-out progress: 0 = hidden inside sleeve, 1 = ejected on right */
@@ -19,9 +19,15 @@ export interface DiscTargetState {
 export const VINYL_ANGULAR_VELOCITY = (14 * Math.PI * 2) / 60;
 export const CD_ANGULAR_VELOCITY = (18 * Math.PI * 2) / 60;
 
+/** Realistic physical speeds: true 33⅓ RPM vinyl & high-speed optical CD spin */
+export const VINYL_REALISTIC_ANGULAR_VELOCITY = ((100 / 3) * Math.PI * 2) / 60;
+export const CD_REALISTIC_ANGULAR_VELOCITY = (96 * Math.PI * 2) / 60;
+
 const EJECT_LERP_SPEED = 5.2;
 const MOTOR_SPIN_UP_RATE = 3.2;
 const MOTOR_BRAKE_RATE = 3.6;
+const REALISTIC_SPIN_UP_RATE = 2.1;
+const REALISTIC_BRAKE_RATE = 1.9;
 const CENTER_TOLERANCE = 0.28;
 
 export function createInitialDiscState(): DiscPhysicsState {
@@ -70,6 +76,7 @@ export function isAlbumActiveOnPlayer(
  */
 export function computeDiscTarget(params: {
   discMode: DiscMode;
+  discSpinStyle?: DiscSpinStyle;
   isPlayingAlbumCentered: boolean;
   centerDeltaAbs: number;
   isInspecting: boolean;
@@ -89,12 +96,34 @@ export function computeDiscTarget(params: {
   }
 
   const shouldSpin = params.playbackState === PlaybackState.PLAYING && !params.reducedMotion;
-  const speed = params.discMode === "cd" ? CD_ANGULAR_VELOCITY : VINYL_ANGULAR_VELOCITY;
+  const isRealistic = params.discSpinStyle === "realistic";
+
+  let speed: number;
+  if (params.discMode === "cd") {
+    speed = isRealistic ? CD_REALISTIC_ANGULAR_VELOCITY : CD_ANGULAR_VELOCITY;
+  } else {
+    speed = isRealistic ? VINYL_REALISTIC_ANGULAR_VELOCITY : VINYL_ANGULAR_VELOCITY;
+  }
 
   return {
     targetEject: 1,
     targetAngularVelocity: shouldSpin ? speed : 0,
   };
+}
+
+/**
+ * Computes normalized rotational motion-blur intensity (0..1) from current angular velocity
+ * in realistic CD mode (clears smoothly as the CD decelerates to a stop).
+ */
+export function computeDiscSpinBlur(
+  angularVelocity: number,
+  discMode: DiscMode,
+  discSpinStyle: DiscSpinStyle,
+): number {
+  if (discSpinStyle !== "realistic" || discMode !== "cd") {
+    return 0;
+  }
+  return Math.max(0, Math.min(1, angularVelocity / CD_REALISTIC_ANGULAR_VELOCITY));
 }
 
 /**
@@ -105,6 +134,7 @@ export function stepDiscPhysics(
   target: DiscTargetState,
   dtSeconds: number,
   reducedMotion = false,
+  discSpinStyle: DiscSpinStyle = "calm",
 ): DiscPhysicsState {
   const dt = Math.min(Math.max(dtSeconds, 0), 0.05);
 
@@ -123,8 +153,10 @@ export function stepDiscPhysics(
     ejectProgress = target.targetEject;
   }
 
-  const motorRate =
-    target.targetAngularVelocity > state.angularVelocity ? MOTOR_SPIN_UP_RATE : MOTOR_BRAKE_RATE;
+  const spinUpRate = discSpinStyle === "realistic" ? REALISTIC_SPIN_UP_RATE : MOTOR_SPIN_UP_RATE;
+  const brakeRate = discSpinStyle === "realistic" ? REALISTIC_BRAKE_RATE : MOTOR_BRAKE_RATE;
+  const motorRate = target.targetAngularVelocity > state.angularVelocity ? spinUpRate : brakeRate;
+
   let angularVelocity =
     state.angularVelocity +
     (target.targetAngularVelocity - state.angularVelocity) * (1 - Math.exp(-motorRate * dt));
@@ -132,7 +164,6 @@ export function stepDiscPhysics(
     angularVelocity = target.targetAngularVelocity;
   }
 
-  // Clockwise spin (negative Z rotation in Three.js UV space handled via shader)
   const twoPi = Math.PI * 2;
   const rotationRad = (state.rotationRad + angularVelocity * dt) % twoPi;
 

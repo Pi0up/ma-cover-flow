@@ -7,6 +7,7 @@ import {
   type RgbColor,
 } from "@/helpers/coverflow/color";
 import {
+  computeDiscSpinBlur,
   computeDiscTarget,
   createInitialDiscState,
   isAlbumActiveOnPlayer,
@@ -415,6 +416,8 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
           uRotation: { value: 0 },
           uRimColor: { value: sharedRimColor },
           uAlpha: { value: 0 },
+          uRealism: { value: 0 },
+          uSpinBlur: { value: 0 },
         },
         vertexShader: DISC_VERTEX_SHADER,
         fragmentShader: DISC_FRAGMENT_SHADER,
@@ -434,6 +437,8 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
           uRotation: { value: 0 },
           uRimColor: { value: sharedRimColor },
           uOpacity: { value: 0 },
+          uRealism: { value: 0 },
+          uSpinBlur: { value: 0 },
         },
         vertexShader: DISC_VERTEX_SHADER,
         fragmentShader: DISC_REFLECTION_FRAGMENT_SHADER,
@@ -526,13 +531,20 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
 
     const discTarget = computeDiscTarget({
       discMode: settings.discMode,
+      discSpinStyle: settings.discSpinStyle,
       isPlayingAlbumCentered,
       centerDeltaAbs: Math.abs(centerDelta),
       isInspecting: options.isInspecting.value,
       playbackState: player?.playback_state,
       reducedMotion: options.reducedMotion.value,
     });
-    discState = stepDiscPhysics(discState, discTarget, dtSeconds, options.reducedMotion.value);
+    discState = stepDiscPhysics(
+      discState,
+      discTarget,
+      dtSeconds,
+      options.reducedMotion.value,
+      settings.discSpinStyle,
+    );
 
     const { start, end } = computeVisibleWindow(scrollPos, list.length, activeConfig.visibleRadius);
 
@@ -619,13 +631,24 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
         discGroup.rotation.set(0, heroTransform.rotationY, 0);
         discGroup.scale.setScalar(heroTransform.scale);
 
+        const realismVal = settings.discSpinStyle === "realistic" ? 1 : 0;
+        const spinBlurVal = computeDiscSpinBlur(
+          discState.angularVelocity,
+          settings.discMode,
+          settings.discSpinStyle,
+        );
+
         discMesh.material.uniforms.uMode.value = modeVal;
         discMesh.material.uniforms.uRotation.value = discState.rotationRad;
         discMesh.material.uniforms.uAlpha.value = alpha;
+        discMesh.material.uniforms.uRealism.value = realismVal;
+        discMesh.material.uniforms.uSpinBlur.value = spinBlurVal;
 
         discReflectionMesh.material.uniforms.uMode.value = modeVal;
         discReflectionMesh.material.uniforms.uRotation.value = discState.rotationRad;
         discReflectionMesh.material.uniforms.uOpacity.value = reflectionOpacity;
+        discReflectionMesh.material.uniforms.uRealism.value = realismVal;
+        discReflectionMesh.material.uniforms.uSpinBlur.value = spinBlurVal;
       } else {
         discGroup.visible = false;
       }
