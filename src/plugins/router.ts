@@ -17,6 +17,11 @@ const routes: RouteRecordRaw[] = [
     // Lazy-loaded so Three.js and WebGL shaders never impact the initial MA bundle
     component: () => import("@views/CoverFlowView.vue"),
   },
+  {
+    path: "/settings",
+    name: "settings",
+    component: () => import("@views/SettingsView.vue"),
+  },
 ];
 
 export const router = createRouter({

@@ -1,4 +1,4 @@
-import { ref, type Ref } from "vue";
+import { computed, ref, type Ref } from "vue";
 import * as THREE from "three";
 import {
   DEFAULT_AMBIENT_COLOR,
@@ -8,12 +8,14 @@ import {
 } from "@/helpers/coverflow/color";
 import { getAlbumCoverUrl } from "@/helpers/coverflow/imageUrl";
 import {
+  buildLayoutConfigFromSettings,
   computeCoverTransform,
   computeVisibleWindow,
   DEFAULT_LAYOUT_CONFIG,
 } from "@/helpers/coverflow/layout";
 import { api } from "@/plugins/api";
 import type { Album } from "@/plugins/api/interfaces";
+import { settings } from "@/plugins/settings";
 
 interface CoverSlot {
   group: THREE.Group;
@@ -162,6 +164,7 @@ function createPlaceholderTexture(): THREE.CanvasTexture {
 export function useCoverFlowScene(options: CoverFlowSceneOptions) {
   const webglAvailable = ref(true);
   const contextLost = ref(false);
+  const layoutConfig = computed(() => buildLayoutConfigFromSettings(settings));
 
   let containerEl: HTMLElement | null = null;
   let renderer: THREE.WebGLRenderer | null = null;
@@ -369,10 +372,13 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
       camera.lookAt(inspectProgress * (inspectShiftX * 0.92), -0.06 - standbyProgress * 0.06, 0);
     }
 
-    // Smoothly blend rim sheen color with active album ambient color, dimming gently in standby
+    // Smoothly blend rim sheen color with active album ambient color, respecting user ambient & standby settings
     const blendRate = options.reducedMotion.value ? 1 : Math.min(1, dtSeconds * 3.5);
     currentLightRgb = lerpRgb(currentLightRgb, options.ambientColor.value, blendRate);
-    const ambientLightFactor = 1 - standbyProgress * 0.62;
+    const activeGlowScale = settings.ambientGlowEnabled ? settings.ambientGlowIntensity / 100 : 0;
+    const standbyGlowScale = settings.standbyAmbientOpacity / 100;
+    const ambientLightFactor =
+      activeGlowScale * (1 - standbyProgress + standbyProgress * standbyGlowScale);
     sharedRimColor.setRGB(
       (currentLightRgb.r / 255) * ambientLightFactor,
       (currentLightRgb.g / 255) * ambientLightFactor,
@@ -381,13 +387,19 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
 
     const list = options.albums.value;
     const scrollPos = options.scrollPosition.value;
-    const { start, end } = computeVisibleWindow(scrollPos, list.length);
+    const activeConfig = layoutConfig.value;
+    const { start, end } = computeVisibleWindow(scrollPos, list.length, activeConfig.visibleRadius);
 
     let slotCursor = 0;
     for (let idx = start; idx <= end && slotCursor < slots.length; idx++) {
       const album = list[idx];
       const slot = slots[slotCursor++];
-      const transform = computeCoverTransform(idx - scrollPos, inspectProgress, standbyProgress);
+      const transform = computeCoverTransform(
+        idx - scrollPos,
+        inspectProgress,
+        standbyProgress,
+        activeConfig,
+      );
 
       slot.albumIndex = idx;
       if (slot.albumUri !== album.uri) {

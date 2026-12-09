@@ -1,3 +1,5 @@
+import type { CoverFlowSettings } from "@/plugins/settings";
+
 export interface CoverTransform {
   x: number;
   y: number;
@@ -28,6 +30,14 @@ export interface CoverFlowLayoutConfig {
   /** Scale of center cover vs side covers */
   centerScale: number;
   sideScale: number;
+  /** Base floor reflection intensity (0..1) */
+  reflectionStrength: number;
+  /** Multiplier for optical side blur (0..1) */
+  blurScale: number;
+  /** Multiplier for side luminance dimming (0..1) */
+  dimScale: number;
+  /** Multiplier for standby cover recession/spread (0..1) */
+  standbyRecessionScale: number;
 }
 
 export const DEFAULT_LAYOUT_CONFIG: CoverFlowLayoutConfig = {
@@ -39,7 +49,37 @@ export const DEFAULT_LAYOUT_CONFIG: CoverFlowLayoutConfig = {
   sideAngleRad: (58 * Math.PI) / 180,
   centerScale: 1.08,
   sideScale: 0.9,
+  reflectionStrength: 0.48,
+  blurScale: 1,
+  dimScale: 1,
+  standbyRecessionScale: 1,
 };
+
+export function buildLayoutConfigFromSettings(
+  userSettings: CoverFlowSettings,
+): CoverFlowLayoutConfig {
+  let centerOffset = DEFAULT_LAYOUT_CONFIG.centerOffset;
+  let sideSpacing = DEFAULT_LAYOUT_CONFIG.sideSpacing;
+
+  if (userSettings.coverDensity === "compact") {
+    centerOffset = 1.32;
+    sideSpacing = 0.48;
+  } else if (userSettings.coverDensity === "spacious") {
+    centerOffset = 1.82;
+    sideSpacing = 0.78;
+  }
+
+  return {
+    ...DEFAULT_LAYOUT_CONFIG,
+    centerOffset,
+    sideSpacing,
+    sideAngleRad: (userSettings.coverTiltDeg * Math.PI) / 180,
+    reflectionStrength: userSettings.reflectionIntensity / 100,
+    blurScale: userSettings.sideBlurStrength / 100,
+    dimScale: userSettings.sideDimStrength / 100,
+    standbyRecessionScale: userSettings.standbyRecessionStrength / 100,
+  };
+}
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
@@ -86,9 +126,12 @@ export function computeCoverTransform(
 
   const inspectClamped = clamp(inspectProgress, 0, 1);
   const standbyClamped = clamp(standbyProgress, 0, 1);
+  const recessionScale = clamp(config.standbyRecessionScale, 0, 1);
 
-  const spreadBoost = inspectClamped * sideFactor * 0.48 + standbyClamped * sideFactor * 1.15;
-  const depthPush = inspectClamped * sideFactor * -0.95 + standbyClamped * sideFactor * -1.45;
+  const spreadBoost =
+    inspectClamped * sideFactor * 0.48 + standbyClamped * sideFactor * 1.15 * recessionScale;
+  const depthPush =
+    inspectClamped * sideFactor * -0.95 + standbyClamped * sideFactor * -1.45 * recessionScale;
 
   const x =
     sign * (sideFactor * config.centerOffset + extraSteps * config.sideSpacing + spreadBoost);
@@ -103,20 +146,27 @@ export function computeCoverTransform(
     config.centerScale * (1 - sideFactor) + config.sideScale * sideFactor + standbyHeroLift;
 
   // Luminance falloff along depth + stronger dimming during inspect or ambient standby
-  const depthFalloff = 1 - smoothstep(0.6, maxVisible, absDelta) * 0.88;
-  const sideRestDim = 1 - sideFactor * 0.16;
-  const inspectDim = 1 - inspectClamped * sideFactor * 0.62;
-  const standbyDim = 1 - standbyClamped * sideFactor * 0.82;
+  const dimScale = clamp(config.dimScale, 0, 1);
+  const depthFalloff = 1 - smoothstep(0.6, maxVisible, absDelta) * 0.88 * dimScale;
+  const sideRestDim = 1 - sideFactor * 0.16 * dimScale;
+  const inspectDim = 1 - inspectClamped * sideFactor * 0.62 * dimScale;
+  const standbyDim = 1 - standbyClamped * sideFactor * 0.82 * dimScale;
   const brightness = clamp(depthFalloff * sideRestDim * inspectDim * standbyDim, 0.02, 1);
 
   // Subtle depth-of-field blur on far covers + pronounced optical blur during inspect/standby
+  const blurScale = clamp(config.blurScale, 0, 1);
   const distanceBlur = smoothstep(1.2, maxVisible, absDelta) * 0.42;
   const inspectBlur = inspectClamped * sideFactor * 0.78;
   const standbyBlur = standbyClamped * sideFactor * 0.68;
-  const blur = clamp(distanceBlur + Math.max(inspectBlur, standbyBlur), 0, 1);
+  const blur = clamp((distanceBlur + Math.max(inspectBlur, standbyBlur)) * blurScale, 0, 1);
 
   const edgeFade = 1 - smoothstep(config.visibleRadius - 1.2, maxVisible, absDelta);
-  const reflectionOpacity = clamp(edgeFade * brightness * (0.48 - sideFactor * 0.12), 0, 1);
+  const baseReflection = clamp(config.reflectionStrength, 0, 1);
+  const reflectionOpacity = clamp(
+    edgeFade * brightness * baseReflection * (1 - sideFactor * 0.25),
+    0,
+    1,
+  );
 
   return {
     x,

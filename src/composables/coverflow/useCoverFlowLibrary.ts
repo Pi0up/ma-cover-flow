@@ -9,6 +9,7 @@ import {
   type Album,
   type Track,
 } from "@/plugins/api/interfaces";
+import { settings } from "@/plugins/settings";
 import { activePlayer, store } from "@/plugins/store";
 
 const ALBUMS_PAGE_LIMIT = 500;
@@ -20,8 +21,13 @@ export function useCoverFlowLibrary() {
   const albums = ref<Album[]>([]);
   const totalCount = ref(0);
   const isLoading = ref(false);
-  const sortField = ref<SortField>(SortField.ARTIST_NAME);
-  const sortDirection = ref<SortDirection>(SortDirection.ASC);
+  const sortField = ref<SortField>(settings.defaultSortField);
+  const sortDirection = ref<SortDirection>(
+    settings.defaultSortField === SortField.YEAR ||
+      settings.defaultSortField === SortField.TIMESTAMP_ADDED
+      ? SortDirection.DESC
+      : SortDirection.ASC,
+  );
   const favoritesOnly = ref(false);
   const searchQuery = ref("");
   const randomSeed = ref<number>(Math.floor(Math.random() * 100000));

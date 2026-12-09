@@ -85,5 +85,79 @@
     "scrubber": {
       "aria_label": "Parcourir les albums"
     }
+  },
+  "settings": {
+    "title": "Paramètres Cover Flow",
+    "subtitle": "Personnaliser la scène 3D, la veille ambiante et les contrôles",
+    "back_to_flow": "Retour au Flow",
+    "reset_defaults": "Réinitialiser",
+    "sections": {
+      "standby": {
+        "title": "Veille ambiante",
+        "subtitle": "Mode cinéma épuré après inactivité"
+      },
+      "visuals": {
+        "title": "Scène 3D & Visuels",
+        "subtitle": "Perspective WebGL, lumière, flou optique et reflets au sol"
+      },
+      "interface": {
+        "title": "Interface & Contrôles",
+        "subtitle": "Visibilité du HUD, tri par défaut et langue d'affichage"
+      },
+      "connection": {
+        "title": "Serveur Music Assistant",
+        "subtitle": "Connexion au serveur ou prévisualisation avec la bibliothèque démo"
+      }
+    },
+    "standby": {
+      "enabled": "Activer le mode veille",
+      "enabled_desc": "Épure doucement l'interface après inactivité pour mettre en avant la pochette",
+      "delay": "Délai avant veille",
+      "delay_desc": "Secondes d'inactivité avant passage en veille (ou touche S à tout moment)",
+      "follow_playback": "Suivre la lecture en cours",
+      "follow_playback_desc": "Recadre automatiquement sur l'album en cours de lecture",
+      "show_track": "Afficher le titre en lecture",
+      "show_track_desc": "Affiche le morceau en cours au-dessus du titre de l'album en veille",
+      "recession": "Éloignement des pochettes latérales",
+      "recession_desc": "Amplitude de l'écartement et du recul des pochettes voisines en veille",
+      "ambient_level": "Lumière d'ambiance en veille",
+      "ambient_level_desc": "Intensité réduite du halo lumineux pendant le mode veille"
+    },
+    "visuals": {
+      "density": "Espacement des pochettes",
+      "density_desc": "Densité horizontale entre les pochettes d'albums voisines",
+      "density_compact": "Compact",
+      "density_balanced": "Équilibré",
+      "density_spacious": "Aéré",
+      "tilt": "Angle d'inclinaison 3D",
+      "tilt_desc": "Inclinaison en perspective des pochettes latérales",
+      "reflection": "Intensité des reflets au sol",
+      "reflection_desc": "Force du reflet miroir WebGL sous chaque pochette",
+      "ambient_glow": "Lumière d'ambiance dynamique",
+      "ambient_glow_desc": "Teinte l'arrière-plan cinéma d'après la couleur dominante de la pochette",
+      "ambient_intensity": "Intensité de la lumière d'ambiance",
+      "ambient_intensity_desc": "Intensité globale du halo de fond et du reflet sur les tranches",
+      "side_blur": "Flou optique latéral",
+      "side_blur_desc": "Intensité du flou GPU appliqué aux pochettes en arrière-plan",
+      "side_dim": "Assombrissement latéral",
+      "side_dim_desc": "Baisse de luminosité appliquée aux pochettes voisines opaques"
+    },
+    "interface": {
+      "auto_dim_hud": "Atténuer automatiquement le HUD",
+      "auto_dim_hud_desc": "Estompe légèrement la barre supérieure après quelques secondes",
+      "show_scrubber": "Afficher la barre de défilement",
+      "show_scrubber_desc": "Affiche le scrubber rapide avec repère dynamique A–Z / année",
+      "show_now_playing": "Afficher la pilule lecture",
+      "show_now_playing_desc": "Affiche la barre flottante lecteur, transport et volume",
+      "default_sort": "Tri par défaut",
+      "default_sort_desc": "Ordre initial des albums à l'ouverture de Cover Flow",
+      "language": "Langue",
+      "language_desc": "Langue de l'interface ou détection automatique du navigateur",
+      "language_auto": "Auto"
+    },
+    "toasts": {
+      "reset_done": "Paramètres réinitialisés par défaut",
+      "demo_enabled": "Bibliothèque démo activée"
+    }
   }
 }

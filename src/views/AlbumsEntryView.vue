@@ -36,6 +36,15 @@
         </button>
 
         <RouterLink
+          :to="{ name: 'settings' }"
+          class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/6 text-zinc-200 transition hover:bg-white/14 hover:text-white"
+          :aria-label="t('settings.title')"
+          :title="t('settings.title')"
+        >
+          <Settings class="h-4 w-4" />
+        </RouterLink>
+
+        <RouterLink
           :to="{ name: 'coverflow' }"
           class="inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-xs font-semibold text-zinc-950 shadow-lg shadow-white/10 transition hover:bg-zinc-200"
         >
@@ -143,7 +152,7 @@ import { onMounted, ref } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
-import { GalleryHorizontalEnd, Server } from "@lucide/vue";
+import { GalleryHorizontalEnd, Server, Settings } from "@lucide/vue";
 import { getAlbumCoverUrl } from "@/helpers/coverflow/imageUrl";
 import { formatArtists } from "@/helpers/coverflow/scrubber";
 import { api } from "@/plugins/api";

@@ -160,6 +160,17 @@
       >
         <Disc3 :class="cn('h-4 w-4', followPlayback && 'animate-spin [animation-duration:8s]')" />
       </button>
+
+      <!-- Settings button -->
+      <button
+        type="button"
+        class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/12 bg-zinc-950/60 text-zinc-200 backdrop-blur-xl transition hover:border-white/25 hover:bg-zinc-900/80 hover:text-white"
+        :aria-label="t('settings.title')"
+        :title="t('settings.title')"
+        @click="emit('openSettings')"
+      >
+        <Settings class="h-4 w-4" />
+      </button>
     </div>
   </header>
 </template>
@@ -167,7 +178,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { ArrowLeft, ArrowUpDown, Disc3, Heart, Search, X } from "@lucide/vue";
+import { ArrowLeft, ArrowUpDown, Disc3, Heart, Search, Settings, X } from "@lucide/vue";
 import { cn } from "@/lib/utils";
 import { SortDirection, SortField } from "@/plugins/api/interfaces";
 import type { ConnectionMode } from "@/plugins/store";
@@ -186,6 +197,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   back: [];
+  openSettings: [];
   selectSort: [field: SortField];
   toggleFavorites: [];
   toggleFollowPlayback: [];

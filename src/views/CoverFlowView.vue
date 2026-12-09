@@ -9,15 +9,10 @@
     @pointermove="onPointerMove"
     @pointerdown="onUserInteraction"
   >
-    <!-- Dynamic cinema ambient glow extracted from active album cover (dims softly in standby) -->
+    <!-- Dynamic cinema ambient glow extracted from active album cover (respects settings + standby dim) -->
     <div
-      :class="
-        cn(
-          'pointer-events-none absolute inset-0 transition-all duration-1000 ease-out',
-          standby.isStandby.value ? 'opacity-40' : 'opacity-100',
-        )
-      "
-      :style="ambientBackdropStyle"
+      class="pointer-events-none absolute inset-0 transition-all duration-1000 ease-out"
+      :style="effectiveAmbientStyle"
     />
 
     <!-- Subtle floor horizon vignette -->
@@ -35,9 +30,10 @@
       :favorites-only="library.favoritesOnly.value"
       :search-query="library.searchQuery.value"
       :follow-playback="follow.enabled.value"
-      :dimmed="hudDimmed && !isInspecting"
+      :dimmed="settings.autoDimHud && hudDimmed && !isInspecting"
       :standby="standby.isStandby.value"
       @back="navigateBack"
+      @open-settings="navigateSettings"
       @select-sort="onSelectSort"
       @toggle-favorites="onToggleFavorites"
       @toggle-follow-playback="onToggleFollowPlayback"
@@ -83,7 +79,9 @@
       :album="activeAlbum"
       :hidden="isInspecting || !scene.webglAvailable.value"
       :standby="standby.isStandby.value"
-      :playing-track-title="activePlayer?.current_media?.title ?? null"
+      :playing-track-title="
+        settings.standbyShowPlayingTrack ? (activePlayer?.current_media?.title ?? null) : null
+      "
       :is-playing="activePlayer?.playback_state === PlaybackState.PLAYING"
       @play="(album) => library.playAlbum(album)"
       @inspect="openInspect"
@@ -107,6 +105,7 @@
       class="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-2.5 pb-4 sm:pb-5"
     >
       <CoverFlowScrubber
+        v-if="settings.showScrubber"
         :scroll-position="physics.scrollPosition.value"
         :active-index="physics.activeIndex.value"
         :total="library.albums.value.length"
@@ -117,6 +116,7 @@
       />
 
       <CoverFlowNowPlayingPill
+        v-if="settings.showNowPlayingPill"
         :hidden="standby.isStandby.value"
         @update:menu-open="(open) => (playerMenuOpen = open)"
       />
@@ -145,6 +145,7 @@ import { useIdleStandby } from "@/composables/coverflow/useIdleStandby";
 import { getScrubberMarker } from "@/helpers/coverflow/scrubber";
 import { cn } from "@/lib/utils";
 import { PlaybackState, type Album, type SortField } from "@/plugins/api/interfaces";
+import { settings } from "@/plugins/settings";
 import { activePlayer, store } from "@/plugins/store";
 
 const HUD_IDLE_DIM_MS = 4500;
@@ -190,6 +191,7 @@ const follow = useFollowPlayback({
 
 const standbyBlocked = computed(
   () =>
+    !settings.standbyEnabled ||
     isInspecting.value ||
     hudInteractionOpen.value ||
     playerMenuOpen.value ||
@@ -197,13 +199,25 @@ const standbyBlocked = computed(
     library.albums.value.length === 0,
 );
 
+const standbyDelayMs = computed(() => settings.standbyDelaySeconds * 1000);
+
 const standby = useIdleStandby({
   blocked: standbyBlocked,
+  delayMs: standbyDelayMs,
   onEnterStandby: () => {
     if (follow.enabled.value) {
       follow.tryFocusPlayingAlbum(true);
     }
   },
+});
+
+const effectiveAmbientStyle = computed<Record<string, string>>(() => {
+  const baseOpacity = settings.ambientGlowEnabled ? settings.ambientGlowIntensity / 100 : 0;
+  const standbyFactor = standby.isStandby.value ? settings.standbyAmbientOpacity / 100 : 1;
+  return {
+    ...ambientBackdropStyle.value,
+    opacity: String(Math.max(0, Math.min(1, baseOpacity * standbyFactor))),
+  };
 });
 
 const scene = useCoverFlowScene({
@@ -260,6 +274,10 @@ function onPointerMove(event: PointerEvent): void {
 
 function navigateBack(): void {
   void router.push({ name: "albums" });
+}
+
+function navigateSettings(): void {
+  void router.push({ name: "settings" });
 }
 
 function openInspect(album?: Album): void {

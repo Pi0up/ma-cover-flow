@@ -85,5 +85,79 @@
     "scrubber": {
       "aria_label": "Scroll through albums"
     }
+  },
+  "settings": {
+    "title": "Cover Flow Settings",
+    "subtitle": "Personalize the 3D stage, standby ambiance, and controls",
+    "back_to_flow": "Back to Flow",
+    "reset_defaults": "Reset defaults",
+    "sections": {
+      "standby": {
+        "title": "Ambient Standby",
+        "subtitle": "Cinema mode after inactivity"
+      },
+      "visuals": {
+        "title": "3D Stage & Visuals",
+        "subtitle": "WebGL perspective, lighting, blur, and floor reflections"
+      },
+      "interface": {
+        "title": "Interface & Controls",
+        "subtitle": "HUD visibility, default sorting, and display language"
+      },
+      "connection": {
+        "title": "Music Assistant Server",
+        "subtitle": "Connect to a live server or preview with the Demo Library"
+      }
+    },
+    "standby": {
+      "enabled": "Enable Ambient Standby",
+      "enabled_desc": "Smoothly hide controls after inactivity to spotlight the active cover",
+      "delay": "Idle delay",
+      "delay_desc": "Seconds of inactivity before entering standby mode (or press S anytime)",
+      "follow_playback": "Follow active playback",
+      "follow_playback_desc": "Automatically focus the currently playing album when idle",
+      "show_track": "Show currently playing track",
+      "show_track_desc": "Display the active track title above the album name in standby",
+      "recession": "Side cover recession",
+      "recession_desc": "How far neighboring covers spread and recede into depth during standby",
+      "ambient_level": "Standby ambient glow",
+      "ambient_level_desc": "Lowered backdrop glow intensity while in ambient standby"
+    },
+    "visuals": {
+      "density": "Cover spacing",
+      "density_desc": "Horizontal spacing between neighboring album sleeves",
+      "density_compact": "Compact",
+      "density_balanced": "Balanced",
+      "density_spacious": "Spacious",
+      "tilt": "Side cover angle",
+      "tilt_desc": "3D perspective tilt angle for flanking album sleeves",
+      "reflection": "Floor reflection intensity",
+      "reflection_desc": "Strength of the WebGL mirror reflection beneath each album cover",
+      "ambient_glow": "Dynamic ambient glow",
+      "ambient_glow_desc": "Tint the cinema backdrop from the dominant color of the active cover",
+      "ambient_intensity": "Ambient glow intensity",
+      "ambient_intensity_desc": "Overall intensity of the backdrop glow and rim highlight",
+      "side_blur": "Optical side blur",
+      "side_blur_desc": "Strength of the GPU multi-tap blur applied to receding covers",
+      "side_dim": "Side cover dimming",
+      "side_dim_desc": "Luminance falloff applied to opaque neighboring covers"
+    },
+    "interface": {
+      "auto_dim_hud": "Auto-dim top HUD",
+      "auto_dim_hud_desc": "Gently soften top controls after a few seconds of pointer inactivity",
+      "show_scrubber": "Show bottom scrubber",
+      "show_scrubber_desc": "Display the quick-jump scrubber bar with dynamic A–Z / year marker",
+      "show_now_playing": "Show Now Playing pill",
+      "show_now_playing_desc": "Display the floating glassmorphism player and volume control bar",
+      "default_sort": "Default album sort",
+      "default_sort_desc": "Initial library ordering when opening Cover Flow",
+      "language": "Language",
+      "language_desc": "Interface language override or automatic browser detection",
+      "language_auto": "Auto"
+    },
+    "toasts": {
+      "reset_done": "Settings restored to defaults",
+      "demo_enabled": "Switched to Demo Library"
+    }
   }
 }

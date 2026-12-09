@@ -1,20 +1,31 @@
-import { getCurrentInstance, onBeforeUnmount, ref, watch, type Ref } from "vue";
+import {
+  getCurrentInstance,
+  onBeforeUnmount,
+  ref,
+  unref,
+  watch,
+  type MaybeRef,
+  type Ref,
+} from "vue";
 
 export const DEFAULT_STANDBY_DELAY_MS = 15000;
 
 export interface IdleStandbyOptions {
-  /** When true (e.g. tracklist open or search active), standby stays paused and never activates. */
+  /** When true (e.g. tracklist open, search active, or standby disabled), standby stays paused. */
   blocked: Ref<boolean>;
-  /** Inactivity timeout before entering standby mode (ms). */
-  delayMs?: number;
+  /** Inactivity timeout before entering standby mode (ms). Can be reactive. */
+  delayMs?: MaybeRef<number>;
   /** Optional callback triggered right as standby activates (e.g. focus playing album). */
   onEnterStandby?: () => void;
 }
 
 export function useIdleStandby(options: IdleStandbyOptions) {
-  const delayMs = options.delayMs ?? DEFAULT_STANDBY_DELAY_MS;
   const isStandby = ref(false);
   let timer: ReturnType<typeof setTimeout> | null = null;
+
+  function resolveDelayMs(): number {
+    return unref(options.delayMs) ?? DEFAULT_STANDBY_DELAY_MS;
+  }
 
   function clearTimer(): void {
     if (timer !== null) {
@@ -33,7 +44,7 @@ export function useIdleStandby(options: IdleStandbyOptions) {
       if (options.blocked.value) return;
       isStandby.value = true;
       options.onEnterStandby?.();
-    }, delayMs);
+    }, resolveDelayMs());
   }
 
   function notifyActivity(): void {
@@ -51,8 +62,8 @@ export function useIdleStandby(options: IdleStandbyOptions) {
   }
 
   watch(
-    () => options.blocked.value,
-    (isBlocked) => {
+    () => [options.blocked.value, resolveDelayMs()] as const,
+    ([isBlocked]) => {
       if (isBlocked) {
         clearTimer();
         isStandby.value = false;

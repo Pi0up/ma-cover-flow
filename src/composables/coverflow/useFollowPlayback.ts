@@ -1,5 +1,6 @@
-import { onBeforeUnmount, ref, watch, type Ref } from "vue";
+import { computed, onBeforeUnmount, watch, type Ref } from "vue";
 import { PlaybackState, type Album } from "@/plugins/api/interfaces";
+import { settings } from "@/plugins/settings";
 import { activePlayer, activePlayerQueue } from "@/plugins/store";
 
 const IDLE_FOLLOW_DELAY_MS = 12000;
@@ -11,7 +12,12 @@ export interface FollowPlaybackOptions {
 }
 
 export function useFollowPlayback(options: FollowPlaybackOptions) {
-  const enabled = ref(true);
+  const enabled = computed<boolean>({
+    get: () => settings.followPlayback,
+    set: (value) => {
+      settings.followPlayback = value;
+    },
+  });
   let idleTimer: ReturnType<typeof setTimeout> | null = null;
   let lastAutoFocusedKey = "";
 
