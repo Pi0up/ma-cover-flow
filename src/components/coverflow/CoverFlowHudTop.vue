@@ -2,24 +2,24 @@
   <header
     :class="
       cn(
-        'pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 px-4 pt-4 transition-all ease-out sm:px-6 sm:pt-5',
+        'pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 px-4 pt-3.5 transition-all ease-out sm:px-6 sm:pt-4',
         standby
           ? '-translate-y-3 opacity-0 duration-1000'
           : dimmed && !searchOpen && !sortMenuOpen
-            ? 'translate-y-0 opacity-40 duration-500 hover:opacity-100'
+            ? 'translate-y-0 opacity-35 duration-500 hover:opacity-100'
             : 'translate-y-0 opacity-100 duration-500',
       )
     "
   >
-    <!-- Left: Back + subtle library context -->
+    <!-- Left: Tertiary ghost Back link + quiet inline library count (no pill chrome) -->
     <div
       :class="
-        cn('flex items-center gap-2.5', standby ? 'pointer-events-none' : 'pointer-events-auto')
+        cn('flex items-center gap-3', standby ? 'pointer-events-none' : 'pointer-events-auto')
       "
     >
       <button
         type="button"
-        class="inline-flex h-10 items-center gap-2 rounded-full border border-white/12 bg-zinc-950/60 px-3.5 text-sm font-medium text-zinc-100 backdrop-blur-xl transition hover:border-white/25 hover:bg-zinc-900/80"
+        class="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-zinc-400 transition hover:bg-white/6 hover:text-zinc-100"
         :aria-label="t('coverflow.back_to_albums')"
         @click="emit('back')"
       >
@@ -27,37 +27,40 @@
         <span class="hidden sm:inline">{{ t("albums.title") }}</span>
       </button>
 
-      <div
-        class="hidden items-center gap-2 rounded-full border border-white/10 bg-zinc-950/45 px-3 py-1.5 text-xs text-zinc-400 backdrop-blur-lg md:inline-flex"
-      >
+      <span class="hidden h-3.5 w-px bg-white/12 md:inline-block" aria-hidden="true" />
+
+      <div class="hidden items-center gap-2 text-[11px] text-zinc-500 md:inline-flex">
         <span
           :class="
-            cn('h-1.5 w-1.5 rounded-full', mode === 'connected' ? 'bg-emerald-400' : 'bg-sky-400')
+            cn(
+              'h-1.5 w-1.5 rounded-full',
+              mode === 'connected' ? 'bg-emerald-400/80' : 'bg-sky-400/75',
+            )
           "
         />
         <span>{{ mode === "connected" ? t("albums.title") : t("albums.demo_mode") }}</span>
-        <span class="text-zinc-600">·</span>
-        <span>{{ t("albums.count", { count: totalCount }) }}</span>
+        <span class="text-zinc-700">·</span>
+        <span class="tabular-nums">{{ t("albums.count", { count: totalCount }) }}</span>
       </div>
     </div>
 
-    <!-- Right: Search, Favorites, Sort, Follow Playback -->
+    <!-- Right: Quiet borderless browse tools + hairline divider + tertiary Settings icon -->
     <div
       :class="
-        cn('flex items-center gap-2', standby ? 'pointer-events-none' : 'pointer-events-auto')
+        cn('flex items-center gap-1', standby ? 'pointer-events-none' : 'pointer-events-auto')
       "
     >
       <!-- Expandable search input -->
       <div
         v-if="searchOpen"
-        class="flex h-10 items-center gap-2 rounded-full border border-white/20 bg-zinc-950/80 px-3.5 backdrop-blur-xl"
+        class="flex h-9 items-center gap-2 rounded-lg border border-white/15 bg-zinc-950/80 px-3 backdrop-blur-xl"
       >
-        <Search class="h-4 w-4 shrink-0 text-zinc-400" />
+        <Search class="h-3.5 w-3.5 shrink-0 text-zinc-400" />
         <input
           ref="searchInput"
           :value="searchQuery"
           type="search"
-          class="w-36 bg-transparent text-sm text-white placeholder-zinc-500 outline-none sm:w-52"
+          class="w-36 bg-transparent text-xs text-white placeholder-zinc-500 outline-none sm:w-48"
           :placeholder="t('coverflow.search_placeholder')"
           @input="emit('update:searchQuery', ($event.target as HTMLInputElement).value)"
           @keydown.escape="closeSearch"
@@ -68,14 +71,14 @@
           :aria-label="t('coverflow.clear_search')"
           @click="closeSearch"
         >
-          <X class="h-4 w-4" />
+          <X class="h-3.5 w-3.5" />
         </button>
       </div>
 
       <button
         v-else
         type="button"
-        class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/12 bg-zinc-950/60 text-zinc-200 backdrop-blur-xl transition hover:border-white/25 hover:bg-zinc-900/80 hover:text-white"
+        class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-white/6 hover:text-zinc-100"
         :aria-label="t('coverflow.search_toggle')"
         @click="openSearch"
       >
@@ -87,10 +90,10 @@
         type="button"
         :class="
           cn(
-            'inline-flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-xl transition',
+            'inline-flex h-9 w-9 items-center justify-center rounded-lg transition',
             favoritesOnly
-              ? 'border-rose-400/50 bg-rose-500/20 text-rose-300 hover:bg-rose-500/30'
-              : 'border-white/12 bg-zinc-950/60 text-zinc-200 hover:border-white/25 hover:bg-zinc-900/80 hover:text-white',
+              ? 'bg-rose-500/12 text-rose-300 hover:bg-rose-500/20'
+              : 'text-zinc-400 hover:bg-white/6 hover:text-zinc-100',
           )
         "
         :aria-label="t('coverflow.favorites_only')"
@@ -104,12 +107,19 @@
       <div class="relative">
         <button
           type="button"
-          class="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/12 bg-zinc-950/60 px-3.5 text-xs font-medium text-zinc-100 backdrop-blur-xl transition hover:border-white/25 hover:bg-zinc-900/80"
+          :class="
+            cn(
+              'inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition',
+              sortMenuOpen
+                ? 'bg-white/10 text-zinc-100'
+                : 'text-zinc-400 hover:bg-white/6 hover:text-zinc-100',
+            )
+          "
           :aria-label="t('coverflow.sort.label')"
           :aria-expanded="sortMenuOpen"
           @click="sortMenuOpen = !sortMenuOpen"
         >
-          <ArrowUpDown class="h-3.5 w-3.5 text-zinc-400" />
+          <ArrowUpDown class="h-3.5 w-3.5" />
           <span class="hidden sm:inline">{{ currentSortLabel }}</span>
         </button>
 
@@ -147,10 +157,10 @@
         type="button"
         :class="
           cn(
-            'inline-flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-xl transition',
+            'inline-flex h-9 w-9 items-center justify-center rounded-lg transition',
             followPlayback
-              ? 'border-sky-400/50 bg-sky-500/20 text-sky-300 hover:bg-sky-500/30'
-              : 'border-white/12 bg-zinc-950/60 text-zinc-400 hover:border-white/25 hover:bg-zinc-900/80 hover:text-white',
+              ? 'text-sky-400 hover:bg-sky-500/12'
+              : 'text-zinc-500 hover:bg-white/6 hover:text-zinc-200',
           )
         "
         :aria-label="t('coverflow.follow_playback')"
@@ -161,10 +171,12 @@
         <Disc3 :class="cn('h-4 w-4', followPlayback && 'animate-spin [animation-duration:8s]')" />
       </button>
 
-      <!-- Settings button -->
+      <span class="mx-1 h-3.5 w-px bg-white/10" aria-hidden="true" />
+
+      <!-- Tertiary Settings icon (bare ghost button) -->
       <button
         type="button"
-        class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/12 bg-zinc-950/60 text-zinc-200 backdrop-blur-xl transition hover:border-white/25 hover:bg-zinc-900/80 hover:text-white"
+        class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-white/6 hover:text-zinc-100"
         :aria-label="t('settings.title')"
         :title="t('settings.title')"
         @click="emit('openSettings')"
