@@ -5,6 +5,13 @@ All notable changes to `ma-cover-flow` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.2] - 2026-12-09
+
+### Fixed
+- Kept the playing Vinyl / CD disc ejected and spinning beside the album cover while the side tracklist panel is open (`computeDiscTarget` and `DISC_INSPECT_EJECT_RATIO` in `src/helpers/coverflow/disc.ts`), smoothly adjusting protrusion to `28%` for clean clearance beside the tracklist panel.
+- Fixed clicking on the cover area while the tracklist panel is open (`CoverFlowCanvas.vue`, `CoverFlowView.vue`): deferred drag start until movement exceeds the drag threshold during inspect mode so clicking anywhere on the cover or surrounding stage reliably closes the tracklist instead of closing on `pointerdown` and immediately reopening on `pointerup`.
+- Added component tests for inspect-mode click-to-close vs drag initiation in `tests/components/CoverFlowCanvas.test.ts` (40 passing tests total).
+
 ## [0.10.1] - 2026-12-09
 
 ### Changed

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.2
+
+- Kept the playing Vinyl / CD disc out and spinning beside the album cover while the side tracklist panel is open (with clean panel clearance).
+- Fixed clicking anywhere on the cover area while the tracklist panel is open so it reliably closes the tracklist instead of prematurely closing on pointerdown and reopening on pointerup.
+
 ## 0.10.1
 
 - Styled the fallback CD surface (when no `DISCART` artwork exists) with a clean solid satin color extracted from the album cover, framed by the metallic polycarbonate mirror ring and outer rim.
