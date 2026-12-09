@@ -26,7 +26,10 @@
           <Speaker class="h-3.5 w-3.5 shrink-0 text-zinc-400" />
           <span class="truncate">{{ player.name }}</span>
         </span>
-        <Check v-if="activePlayer?.player_id === player.player_id" class="h-3.5 w-3.5 text-sky-400" />
+        <Check
+          v-if="activePlayer?.player_id === player.player_id"
+          class="h-3.5 w-3.5 text-sky-400"
+        />
       </button>
     </div>
 
@@ -81,7 +84,10 @@
       </div>
 
       <!-- Volume Control (Desktop / Tablet) -->
-      <div v-if="activePlayer" class="hidden items-center gap-2 border-l border-white/10 pl-3 md:flex">
+      <div
+        v-if="activePlayer"
+        class="hidden items-center gap-2 border-l border-white/10 pl-3 md:flex"
+      >
         <button
           type="button"
           class="text-zinc-300 transition hover:text-white"

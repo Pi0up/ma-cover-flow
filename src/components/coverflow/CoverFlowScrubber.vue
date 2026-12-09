@@ -36,10 +36,7 @@
       @pointercancel="onPointerUp"
     >
       <div class="h-1 w-full overflow-hidden rounded-full bg-white/14 transition group-hover:h-1.5">
-        <div
-          class="h-full rounded-full bg-white/75"
-          :style="{ width: `${progressPercent}%` }"
-        />
+        <div class="h-full rounded-full bg-white/75" :style="{ width: `${progressPercent}%` }" />
       </div>
 
       <div

@@ -257,7 +257,8 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
     if (options.reducedMotion.value) {
       inspectProgress = targetInspect;
     } else {
-      inspectProgress += (targetInspect - inspectProgress) * (1 - Math.exp(-INSPECT_LERP_SPEED * dtSeconds));
+      inspectProgress +=
+        (targetInspect - inspectProgress) * (1 - Math.exp(-INSPECT_LERP_SPEED * dtSeconds));
       if (Math.abs(targetInspect - inspectProgress) < 0.001) {
         inspectProgress = targetInspect;
       }

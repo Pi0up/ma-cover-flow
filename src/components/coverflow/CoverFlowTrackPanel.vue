@@ -88,10 +88,7 @@
           {{ t("coverflow.panel.tracks_loading") }}
         </div>
 
-        <p
-          v-else-if="tracks.length === 0"
-          class="py-10 text-center text-xs text-zinc-400"
-        >
+        <p v-else-if="tracks.length === 0" class="py-10 text-center text-xs text-zinc-400">
           {{ t("coverflow.panel.tracks_empty") }}
         </p>
 
@@ -119,10 +116,7 @@
               <span
                 class="flex w-6 shrink-0 items-center justify-center text-xs tabular-nums text-zinc-500"
               >
-                <Volume2
-                  v-if="currentTrackUri === track.uri"
-                  class="h-3.5 w-3.5 text-sky-400"
-                />
+                <Volume2 v-if="currentTrackUri === track.uri" class="h-3.5 w-3.5 text-sky-400" />
                 <template v-else>
                   <span class="group-hover:hidden">{{ track.track_number || index + 1 }}</span>
                   <Play class="hidden h-3.5 w-3.5 fill-current text-white group-hover:block" />

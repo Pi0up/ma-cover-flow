@@ -82,7 +82,8 @@ export function computeCoverTransform(
   const inspectDepthPush = inspectClamped * sideFactor * -0.9;
 
   const x =
-    sign * (sideFactor * config.centerOffset + extraSteps * config.sideSpacing + inspectSpreadBoost);
+    sign *
+    (sideFactor * config.centerOffset + extraSteps * config.sideSpacing + inspectSpreadBoost);
   const z =
     config.centerZ * (1 - sideFactor) +
     config.sideDepth * sideFactor -

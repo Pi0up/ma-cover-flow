@@ -127,9 +127,7 @@ export class MusicAssistantApi {
       socket.onmessage = async (event: MessageEvent<string>) => {
         try {
           const parsed = JSON.parse(event.data) as
-            | ServerInfoMessage
-            | WsResultMessage
-            | WsEventMessage;
+            ServerInfoMessage | WsResultMessage | WsEventMessage;
 
           if (!handshakeDone && "server_id" in parsed) {
             store.serverInfo = parsed;
@@ -197,10 +195,7 @@ export class MusicAssistantApi {
     store.queues = {};
   }
 
-  public sendCommand<T = unknown>(
-    command: string,
-    args: Record<string, unknown> = {},
-  ): Promise<T> {
+  public sendCommand<T = unknown>(command: string, args: Record<string, unknown> = {}): Promise<T> {
     if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
       return Promise.reject(new Error("Not connected to Music Assistant server"));
     }

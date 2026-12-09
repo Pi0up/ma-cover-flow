@@ -10,8 +10,20 @@ describe("CoverFlowTrackPanel", () => {
   it("renders album metadata and tracklist and emits playback actions", async () => {
     const album = makeAlbum({ name: "Midnight Analog", year: 2024 });
     const tracks = [
-      makeTrack({ item_id: "t1", uri: "library://track/t1", name: "Signal in Blue", track_number: 1, duration: 248 }),
-      makeTrack({ item_id: "t2", uri: "library://track/t2", name: "Tape Saturation", track_number: 2, duration: 312 }),
+      makeTrack({
+        item_id: "t1",
+        uri: "library://track/t1",
+        name: "Signal in Blue",
+        track_number: 1,
+        duration: 248,
+      }),
+      makeTrack({
+        item_id: "t2",
+        uri: "library://track/t2",
+        name: "Tape Saturation",
+        track_number: 2,
+        duration: 312,
+      }),
     ];
 
     const wrapper = mount(CoverFlowTrackPanel, {
@@ -34,7 +46,9 @@ describe("CoverFlowTrackPanel", () => {
 
     // Click primary Play button
     const buttons = wrapper.findAll("button");
-    const playButton = buttons.find((btn) => btn.text().trim() === "Play" || btn.text().trim() === "Lire");
+    const playButton = buttons.find(
+      (btn) => btn.text().trim() === "Play" || btn.text().trim() === "Lire",
+    );
     expect(playButton).toBeDefined();
     await playButton?.trigger("click");
 

@@ -5,8 +5,7 @@
       position="bottom-center"
       theme="dark"
       :toast-options="{
-        class:
-          'border border-white/15 bg-zinc-950/90 text-zinc-100 backdrop-blur-xl shadow-2xl',
+        class: 'border border-white/15 bg-zinc-950/90 text-zinc-100 backdrop-blur-xl shadow-2xl',
       }"
     />
   </div>

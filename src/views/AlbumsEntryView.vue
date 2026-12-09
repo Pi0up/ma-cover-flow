@@ -19,9 +19,7 @@
           <template v-if="store.mode === 'connected'">
             {{ t("albums.connected_to", { url: store.serverUrl }) }}
           </template>
-          <template v-else>
-            {{ t("albums.demo_mode") }} · {{ t("albums.subtitle") }}
-          </template>
+          <template v-else> {{ t("albums.demo_mode") }} · {{ t("albums.subtitle") }} </template>
         </p>
       </div>
 

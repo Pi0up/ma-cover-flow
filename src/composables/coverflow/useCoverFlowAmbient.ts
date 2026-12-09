@@ -1,9 +1,5 @@
 import { computed, ref, type Ref } from "vue";
-import {
-  DEFAULT_AMBIENT_COLOR,
-  rgbToCss,
-  type RgbColor,
-} from "@/helpers/coverflow/color";
+import { DEFAULT_AMBIENT_COLOR, rgbToCss, type RgbColor } from "@/helpers/coverflow/color";
 import type { Album } from "@/plugins/api/interfaces";
 
 export function useCoverFlowAmbient(activeAlbum: Ref<Album | undefined>) {

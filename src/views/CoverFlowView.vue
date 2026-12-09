@@ -181,8 +181,8 @@ const activeAlbumTracks = computed(() => {
   return uri ? (library.tracksCache.value[uri] ?? []) : [];
 });
 
-const isActiveAlbumTracksLoading = computed(
-  () => Boolean(activeAlbum.value && library.tracksLoadingUri.value === activeAlbum.value.uri),
+const isActiveAlbumTracksLoading = computed(() =>
+  Boolean(activeAlbum.value && library.tracksLoadingUri.value === activeAlbum.value.uri),
 );
 
 const scrubberMarker = computed(() =>
@@ -268,9 +268,7 @@ function onToggleFavorites(): void {
 
 function onToggleFollowPlayback(): void {
   const enabled = follow.toggle();
-  toast.success(
-    enabled ? t("coverflow.follow_playback_on") : t("coverflow.follow_playback_off"),
-  );
+  toast.success(enabled ? t("coverflow.follow_playback_on") : t("coverflow.follow_playback_off"));
 }
 
 function isEditableElement(target: EventTarget | null): boolean {
