@@ -5,6 +5,16 @@ All notable changes to `ma-cover-flow` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-09
+
+### Added
+- Dedicated **Settings page (`/settings`)** accessible from the Cover Flow top HUD and Albums header, with automatic `localStorage` persistence and one-click *Reset defaults*.
+- **Ambient Standby settings**: toggle standby, idle delay (`5s–120s`), follow active playback, show playing track title, side cover recession strength, and standby ambient glow level.
+- **3D Stage & Visuals settings**: cover spacing density (*Compact*, *Balanced*, *Spacious*), 3D side tilt angle (`30°–70°`), floor reflection intensity, dynamic ambient glow toggle/intensity, optical side blur strength, and side cover dimming strength.
+- **Interface & Controls settings**: auto-dim top HUD, show/hide bottom scrubber and Now Playing pill, default album sort field, and live language switcher (*Auto*, *English*, *Français*).
+- Integrated **Music Assistant Server** connection card inside Settings.
+- Unit and component tests for `settings.ts` and `SettingsView.vue` (23 passing tests total).
+
 ## [0.3.1] - 2026-12-09
 
 ### Changed
