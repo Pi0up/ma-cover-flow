@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.14
+
+- Enabled **Realistic** disc rotation mode by default (`discSpinStyle = "realistic"`).
+- Added an explicit **Show playing disc** toggle switch (`showDisc`) in settings so users can turn off the emerging Vinyl/CD disc without losing their preferred format (`Auto / Vinyl / CD`).
+
 ## 0.10.13
 
 - Optically raised and centered the 3D cover row (`computeStageCameraY`) so sleeves sit evenly balanced between the fixed top app bar and the floating bottom player controls instead of riding low.

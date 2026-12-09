@@ -128,7 +128,9 @@
       "ambient_level_desc": "Lowered backdrop glow intensity while in ambient standby"
     },
     "visuals": {
-      "disc_mode": "Playing disc",
+      "show_disc": "Show playing disc",
+      "show_disc_desc": "Slide out a spinning Vinyl or Compact Disc beside the currently playing album cover",
+      "disc_mode": "Disc format",
       "disc_mode_desc": "Auto-detect Vinyl vs CD from album metadata, or force a fixed disc format",
       "disc_mode_auto": "Auto",
       "disc_mode_vinyl": "Vinyl",

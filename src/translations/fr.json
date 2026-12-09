@@ -128,7 +128,9 @@
       "ambient_level_desc": "Intensité réduite du halo lumineux pendant le mode veille"
     },
     "visuals": {
-      "disc_mode": "Disque en lecture",
+      "show_disc": "Afficher le disque en lecture",
+      "show_disc_desc": "Fait apparaître le disque Vinyle ou CD en rotation à côté de la pochette en cours de lecture",
+      "disc_mode": "Format du disque",
       "disc_mode_desc": "Détecte automatiquement Vinyle ou CD via les métadonnées de l'album, ou force un support fixe",
       "disc_mode_auto": "Auto",
       "disc_mode_vinyl": "Vinyle",

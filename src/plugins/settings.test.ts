@@ -40,8 +40,18 @@ describe("settings store", () => {
 
     settings.coverTiltDeg = 42;
     settings.showScrubber = false;
+    settings.showDisc = false;
     resetSettings();
     expect(settings.coverTiltDeg).toBe(DEFAULT_SETTINGS.coverTiltDeg);
     expect(settings.showScrubber).toBe(DEFAULT_SETTINGS.showScrubber);
+    expect(settings.showDisc).toBe(true);
+    expect(DEFAULT_SETTINGS.discSpinStyle).toBe("realistic");
+  });
+
+  it("maps legacy discMode='off' to showDisc=false when showDisc is absent", () => {
+    const legacyOff = sanitizeSettings({ discMode: "off" });
+    expect(legacyOff.showDisc).toBe(false);
+    const explicitOn = sanitizeSettings({ discMode: "off", showDisc: true });
+    expect(explicitOn.showDisc).toBe(true);
   });
 });

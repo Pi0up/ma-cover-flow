@@ -16,6 +16,7 @@ export interface CoverFlowSettings {
   standbyAmbientOpacity: number; // 0..100
 
   // 3D Stage & Visuals
+  showDisc: boolean;
   discMode: DiscMode;
   discSpinStyle: DiscSpinStyle;
   useDiscArt: boolean;
@@ -45,8 +46,9 @@ export const DEFAULT_SETTINGS: CoverFlowSettings = {
   standbyRecessionStrength: 100,
   standbyAmbientOpacity: 40,
 
+  showDisc: true,
   discMode: "auto",
-  discSpinStyle: "calm",
+  discSpinStyle: "realistic",
   useDiscArt: true,
   reflectionIntensity: 20,
   ambientGlowEnabled: true,
@@ -113,6 +115,8 @@ export function sanitizeSettings(
     return typeof val === "boolean" ? val : fallback;
   };
 
+  const legacyDiscOff = raw.showDisc === undefined && raw.discMode === "off";
+
   return {
     standbyEnabled: bool("standbyEnabled", DEFAULT_SETTINGS.standbyEnabled),
     standbyDelaySeconds: num("standbyDelaySeconds", 5, 180, DEFAULT_SETTINGS.standbyDelaySeconds),
@@ -134,6 +138,7 @@ export function sanitizeSettings(
       DEFAULT_SETTINGS.standbyAmbientOpacity,
     ),
 
+    showDisc: legacyDiscOff ? false : bool("showDisc", DEFAULT_SETTINGS.showDisc),
     discMode: isDiscMode(raw.discMode) ? raw.discMode : DEFAULT_SETTINGS.discMode,
     discSpinStyle: isDiscSpinStyle(raw.discSpinStyle)
       ? raw.discSpinStyle

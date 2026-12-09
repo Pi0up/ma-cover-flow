@@ -5,6 +5,12 @@ All notable changes to `ma-cover-flow` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.14] - 2026-12-09
+
+### Changed
+- Enabled Realistic disc rotation mode by default (`discSpinStyle = "realistic"`) across standalone settings, Music Assistant frontend plugin defaults, and server plugin defaults (`cover_flow/__init__.py`).
+- Added an explicit **Show playing disc** (`showDisc` / `show_disc`) toggle switch in the Visuals settings section (preserving the user's `Auto / Vinyl / CD` selection when toggling the disc off and on, with backward compatibility for legacy `discMode = "off"`).
+
 ## [0.10.13] - 2026-12-09
 
 ### Fixed
