@@ -38,7 +38,6 @@ const SHARED_DISC_EVAL = `
     float rotation,
     float hasDiscArt,
     vec3 rimColor,
-    vec3 discColor,
     float realism,
     float spinBlur
   ) {
@@ -161,38 +160,37 @@ const SHARED_DISC_EVAL = `
       surfaceColor += (rainbow * prismLobe * (0.14 + 0.14 * realism) + vec3(0.12) * prismSecondary);
       surfaceColor += vec3(0.24) * outerEdge + vec3(0.32) * mirrorBand;
     } else {
-      // Solid-color satin silkscreened Compact Disc tinted from the album cover
-      float printZone = smoothstep(0.168, 0.176, r) * (1.0 - smoothstep(0.478, 0.486, r));
-      float innerPrintEdge = smoothstep(0.0035, 0.0, abs(r - 0.174)) * 0.14;
-      float outerPrintEdge = smoothstep(0.0035, 0.0, abs(r - 0.480)) * 0.10;
+      // Pure metallic silver optical Compact Disc with micro-etched data rings & prismatic diffraction
+      float dataZone = smoothstep(0.175, 0.188, r) * (1.0 - smoothstep(0.456, 0.468, r));
+      float microTrackA = (sin(r * 920.0) * 0.5 + 0.5) * 0.032 * dataZone;
+      float microTrackB = (sin(r * 1650.0 + 0.7) * 0.5 + 0.5) * 0.018 * dataZone;
+      float dataBoundaryRing = smoothstep(0.004, 0.0, abs(r - 0.460)) * 0.12;
+      float innerStackRing = smoothstep(0.0035, 0.0, abs(r - 0.182)) * 0.14;
 
-      // Subtle directional studio sheen across the solid printed lacquer
-      float satinBroad = pow(
-        abs(sin(worldAngle * 2.0 - 0.72 + sin(rotation * 0.5) * 0.04 * realism)),
+      float rotMicroGlint =
+        (0.5 + 0.5 * sin((worldAngle + rotation) * 4.0 + r * 14.0)) *
+        (0.035 + 0.03 * realism) *
+        (1.0 - spinBlur * 0.65);
+
+      float conicalPrism = pow(
+        abs(sin(worldAngle * 2.0 - 0.72 + sin(rotation * 0.5) * 0.06 * realism)),
         4.0
       );
-      float satinCore = pow(abs(sin(worldAngle * 2.0 - 0.72)), 14.0);
+      float sharpPrismCore = pow(abs(sin(worldAngle * 2.0 - 0.72)), 14.0);
+      vec3 spectrum = 0.52 + 0.48 * cos(prismPhase * 1.15 + r * 12.0 + vec3(0.0, 2.094, 4.188));
 
-      // Whisper-subtle rotational satin micro-glint so motion still reads cleanly while spinning
-      float rotSatinGlint =
-        (0.5 + 0.5 * sin((worldAngle + rotation) * 3.0)) *
-        (0.024 + 0.02 * realism) *
-        (1.0 - spinBlur * 0.7);
-
-      // Bare metallic polycarbonate mirror ring and outer bevel framing the printed face
-      vec3 bareRimMetal =
-        vec3(0.68, 0.71, 0.76) +
-        rainbow * prismLobe * (0.24 + 0.12 * realism) +
-        vec3(0.24) * outerEdge +
-        vec3(0.32) * mirrorBand;
-
-      vec3 printedSolid = discColor * (0.94 + rotSatinGlint);
-      printedSolid +=
-        vec3(0.95, 0.97, 1.0) * (satinBroad * 0.09 + satinCore * 0.11 + prismSecondary * 0.04);
-      printedSolid += rimColor * (0.05 + satinBroad * 0.06);
-      printedSolid += vec3(innerPrintEdge + outerPrintEdge);
-
-      surfaceColor = mix(bareRimMetal, printedSolid, printZone);
+      vec3 silverBase = vec3(0.58, 0.61, 0.66) + vec3(microTrackA + microTrackB + rotMicroGlint);
+      silverBase +=
+        spectrum *
+        (conicalPrism * (0.28 + 0.14 * realism) + sharpPrismCore * 0.18) *
+        (0.35 + 0.65 * dataZone);
+      silverBase += vec3(0.88, 0.92, 1.0) * (prismSecondary * 0.16 + sharpPrismCore * 0.14);
+      silverBase += rimColor * (0.10 + conicalPrism * 0.14);
+      silverBase +=
+        vec3(0.26) * outerEdge +
+        vec3(0.36) * mirrorBand +
+        vec3(dataBoundaryRing + innerStackRing);
+      surfaceColor = silverBase;
     }
 
     vec3 finalRgb = mix(surfaceColor, clampColor, innerClampRing);
@@ -208,7 +206,6 @@ export const DISC_FRAGMENT_SHADER = `
   uniform float uMode;
   uniform float uRotation;
   uniform vec3 uRimColor;
-  uniform vec3 uDiscColor;
   uniform float uAlpha;
   uniform float uRealism;
   uniform float uSpinBlur;
@@ -217,7 +214,7 @@ export const DISC_FRAGMENT_SHADER = `
   ${SHARED_DISC_EVAL}
 
   void main() {
-    vec4 disc = evaluateDisc(vUv, uMode, uRotation, uHasDiscArt, uRimColor, uDiscColor, uRealism, uSpinBlur);
+    vec4 disc = evaluateDisc(vUv, uMode, uRotation, uHasDiscArt, uRimColor, uRealism, uSpinBlur);
     float alpha = disc.a * uAlpha;
     if (alpha <= 0.005) discard;
     gl_FragColor = vec4(disc.rgb, alpha);
@@ -231,7 +228,6 @@ export const DISC_REFLECTION_FRAGMENT_SHADER = `
   uniform float uMode;
   uniform float uRotation;
   uniform vec3 uRimColor;
-  uniform vec3 uDiscColor;
   uniform float uOpacity;
   uniform float uRealism;
   uniform float uSpinBlur;
@@ -252,11 +248,11 @@ export const DISC_REFLECTION_FRAGMENT_SHADER = `
     float rBlur = 0.013 + (1.0 - vUv.y) * 0.014;
     float d = rBlur * 0.7071;
 
-    vec4 s0 = evaluateDisc(mirrorUv, uMode, uRotation, uHasDiscArt, uRimColor, uDiscColor, uRealism, uSpinBlur);
-    vec4 s1 = evaluateDisc(mirrorUv + vec2(d, d), uMode, uRotation, uHasDiscArt, uRimColor, uDiscColor, uRealism, uSpinBlur);
-    vec4 s2 = evaluateDisc(mirrorUv + vec2(-d, d), uMode, uRotation, uHasDiscArt, uRimColor, uDiscColor, uRealism, uSpinBlur);
-    vec4 s3 = evaluateDisc(mirrorUv + vec2(d, -d), uMode, uRotation, uHasDiscArt, uRimColor, uDiscColor, uRealism, uSpinBlur);
-    vec4 s4 = evaluateDisc(mirrorUv + vec2(-d, -d), uMode, uRotation, uHasDiscArt, uRimColor, uDiscColor, uRealism, uSpinBlur);
+    vec4 s0 = evaluateDisc(mirrorUv, uMode, uRotation, uHasDiscArt, uRimColor, uRealism, uSpinBlur);
+    vec4 s1 = evaluateDisc(mirrorUv + vec2(d, d), uMode, uRotation, uHasDiscArt, uRimColor, uRealism, uSpinBlur);
+    vec4 s2 = evaluateDisc(mirrorUv + vec2(-d, d), uMode, uRotation, uHasDiscArt, uRimColor, uRealism, uSpinBlur);
+    vec4 s3 = evaluateDisc(mirrorUv + vec2(d, -d), uMode, uRotation, uHasDiscArt, uRimColor, uRealism, uSpinBlur);
+    vec4 s4 = evaluateDisc(mirrorUv + vec2(-d, -d), uMode, uRotation, uHasDiscArt, uRimColor, uRealism, uSpinBlur);
 
     vec3 premulRgb =
       s0.rgb * s0.a * 0.36 +

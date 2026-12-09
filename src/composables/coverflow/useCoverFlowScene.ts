@@ -2,7 +2,6 @@ import { computed, ref, type Ref } from "vue";
 import * as THREE from "three";
 import {
   DEFAULT_AMBIENT_COLOR,
-  deriveDiscSurfaceColor,
   extractAmbientColorFromImage,
   lerpRgb,
   type RgbColor,
@@ -227,13 +226,11 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
   const slots: CoverSlot[] = [];
   const textureCache = new Map<string, TextureCacheEntry>();
   const discArtCache = new Map<string, TextureCacheEntry>();
-  const albumColorCache = new Map<string, RgbColor>();
   const inflightLoads = new Set<string>();
   const inflightDiscArtLoads = new Set<string>();
   const raycaster = new THREE.Raycaster();
   const pointerNdc = new THREE.Vector2();
   const sharedRimColor = new THREE.Color(0x3b82f6);
-  const sharedDiscColor = new THREE.Color(0x3b82f6);
 
   let inspectProgress = 0;
   let standbyProgress = 0;
@@ -242,7 +239,6 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
   let activeDiscArtUrl = "";
   let anchoredDiscAlbumIndex = -1;
   let currentLightRgb: RgbColor = { ...DEFAULT_AMBIENT_COLOR };
-  let currentDiscRgb: RgbColor = deriveDiscSurfaceColor(DEFAULT_AMBIENT_COLOR);
   let isDisposed = false;
 
   const handleContextLost = (event: Event) => {
@@ -368,7 +364,6 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
       applyTextureToMatchingSlots(album.uri, texture);
 
       const extracted = extractAmbientColorFromImage(img);
-      albumColorCache.set(album.uri, extracted);
       options.onColorExtracted(album.uri, extracted);
     };
 
@@ -445,7 +440,6 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
           uMode: { value: 0 },
           uRotation: { value: 0 },
           uRimColor: { value: sharedRimColor },
-          uDiscColor: { value: sharedDiscColor },
           uAlpha: { value: 0 },
           uRealism: { value: 0 },
           uSpinBlur: { value: 0 },
@@ -467,7 +461,6 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
           uMode: { value: 0 },
           uRotation: { value: 0 },
           uRimColor: { value: sharedRimColor },
-          uDiscColor: { value: sharedDiscColor },
           uOpacity: { value: 0 },
           uRealism: { value: 0 },
           uSpinBlur: { value: 0 },
@@ -658,25 +651,12 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
         );
         const modeVal = resolvedDiscType === "cd" ? 1 : 0;
 
-        const ownerBaseColor = albumColorCache.get(ownerAlbum.uri) ?? options.ambientColor.value;
-        const targetDiscRgb = deriveDiscSurfaceColor(ownerBaseColor);
-
         if (activeDiscAlbumUri !== ownerAlbum.uri) {
           activeDiscAlbumUri = ownerAlbum.uri;
           const coverTex = requestCoverTexture(ownerAlbum);
           discMesh.material.uniforms.uLabelMap.value = coverTex;
           discReflectionMesh.material.uniforms.uLabelMap.value = coverTex;
-          currentDiscRgb = { ...targetDiscRgb };
-        } else {
-          const discColorRate = options.reducedMotion.value ? 1 : Math.min(1, dtSeconds * 8);
-          currentDiscRgb = lerpRgb(currentDiscRgb, targetDiscRgb, discColorRate);
         }
-
-        sharedDiscColor.setRGB(
-          currentDiscRgb.r / 255,
-          currentDiscRgb.g / 255,
-          currentDiscRgb.b / 255,
-        );
 
         if (discUrl !== activeDiscArtUrl) {
           activeDiscArtUrl = discUrl;
@@ -871,7 +851,6 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
       entry.texture.dispose();
     }
     discArtCache.clear();
-    albumColorCache.clear();
     inflightLoads.clear();
     inflightDiscArtLoads.clear();
     activeDiscAlbumUri = "";
