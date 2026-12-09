@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory, type RouteRecordRaw } from "vue-router";
+import { createRouter, createWebHashHistory, type RouteRecordRaw } from "vue-router";
 import AlbumsEntryView from "@views/AlbumsEntryView.vue";
 
 const routes: RouteRecordRaw[] = [
@@ -24,8 +24,9 @@ const routes: RouteRecordRaw[] = [
   },
 ];
 
+// Hash history ensures seamless compatibility with Home Assistant Ingress sub-paths
 export const router = createRouter({
-  history: createWebHistory(),
+  history: createWebHashHistory(),
   routes,
 });
 

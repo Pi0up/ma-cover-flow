@@ -40,7 +40,7 @@ export function useCoverFlowLibrary() {
 
   async function loadAlbums(): Promise<void> {
     if (store.mode === "disconnected") {
-      api.enableDemoMode();
+      await api.ensureInitialized();
     }
 
     const requestId = ++loadRequestToken;

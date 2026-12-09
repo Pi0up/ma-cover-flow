@@ -3,7 +3,11 @@ import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
 import tailwindcss from "@tailwindcss/vite";
 
+const devMaUrl = process.env.VITE_MA_URL?.trim().replace(/\/+$/, "");
+
 export default defineConfig({
+  // Relative base ensures assets resolve cleanly under `/` and Home Assistant Ingress sub-paths
+  base: "./",
   plugins: [vue(), tailwindcss()],
   resolve: {
     alias: {
@@ -16,6 +20,23 @@ export default defineConfig({
   server: {
     port: 3000,
     host: true,
+    proxy: devMaUrl
+      ? {
+          "/ws": {
+            target: devMaUrl,
+            ws: true,
+            changeOrigin: true,
+          },
+          "/imageproxy": {
+            target: devMaUrl,
+            changeOrigin: true,
+          },
+          "/api": {
+            target: devMaUrl,
+            changeOrigin: true,
+          },
+        }
+      : undefined,
   },
   build: {
     rollupOptions: {

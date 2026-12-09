@@ -1,0 +1,26 @@
+name: "Music Assistant Cover Flow"
+description: "Immersive WebGL 3D Cover Flow album browser for Music Assistant with spinning Vinyl/CD disc and Ambient Standby mode"
+version: "0.9.0"
+slug: "ma_cover_flow"
+url: "https://github.com/Pi0up/ma-cover-flow"
+image: "ghcr.io/pi0up/ma-cover-flow"
+init: false
+ingress: true
+ingress_port: 8096
+panel_icon: "mdi:album"
+panel_title: "Cover Flow"
+startup: "services"
+boot: "auto"
+arch:
+  - aarch64
+  - amd64
+ports:
+  8096/tcp: null
+ports_description:
+  8096/tcp: "Optional direct Web UI port (not needed when using Home Assistant Ingress)"
+options:
+  music_assistant_url: "http://homeassistant.local:8095"
+  access_token: ""
+schema:
+  music_assistant_url: url
+  access_token: password?

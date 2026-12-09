@@ -5,6 +5,14 @@ All notable changes to `ma-cover-flow` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.0] - 2026-12-09
+
+### Added
+- **Home Assistant Add-on Repository** (`repository.yaml`, `ma_cover_flow/config.yaml`, `ma_cover_flow/DOCS.md`, `ma_cover_flow/CHANGELOG.md`) with native **Ingress** support, sidebar panel (`Cover Flow`), and one-click *Add to Home Assistant* badge in `README.md`.
+- **Built-in Nginx same-origin reverse proxy** (`Dockerfile`, `docker/entrypoint.sh`) forwarding `/ws`, `/imageproxy`, and `/api` to `MA_SERVER_URL` / HA Add-on `music_assistant_url` with zero WebGL CORS issues and automatic startup connection via `./runtime-config.json`.
+- **Automated multi-arch Docker builds** (`linux/amd64`, `linux/arm64`) published to `ghcr.io/pi0up/ma-cover-flow` on every `v*.*.*` release tag, plus ready-to-use `docker-compose.yml`.
+- **Ingress-safe routing & dev proxy**: relative Vite asset base (`./`), hash router (`createWebHashHistory`), `VITE_MA_URL` dev proxy support, and unit tests for `runtimeConfig.ts` (37 passing tests total).
+
 ## [0.8.1] - 2026-12-09
 
 ### Changed

@@ -12,6 +12,7 @@ import {
   type Track,
 } from "@/plugins/api/interfaces";
 import { createDemoPlayers, DEMO_ALBUMS, DEMO_TRACKS_BY_ALBUM } from "@/plugins/api/demoData";
+import { fetchRuntimeConfig, resolveSameOriginBaseUrl } from "@/plugins/runtimeConfig";
 import { activePlayer, setSelectedPlayerId, store } from "@/plugins/store";
 
 interface PendingCommand {
@@ -61,9 +62,55 @@ export class MusicAssistantApi {
   private ws: WebSocket | null = null;
   private messageCounter = 0;
   private pending = new Map<string, PendingCommand>();
+  private bootstrapPromise: Promise<void> | null = null;
   private demoQueueCursor: Record<string, { albumId: string; trackIndex: number }> = {
     "demo-living-room": { albumId: DEMO_ALBUMS[0].item_id, trackIndex: 0 },
   };
+
+  /**
+   * Auto-connects on startup when running inside the Home Assistant Add-on / Docker proxy,
+   * or reconnects to a previously saved server URL, falling back gracefully to Demo Mode.
+   */
+  public async ensureInitialized(): Promise<void> {
+    if (store.mode === "connected" || store.mode === "demo") {
+      return;
+    }
+    if (this.bootstrapPromise) {
+      return this.bootstrapPromise;
+    }
+
+    this.bootstrapPromise = (async () => {
+      try {
+        const runtime = await fetchRuntimeConfig();
+        if (runtime?.proxyEnabled && runtime.hasServerUrl && typeof window !== "undefined") {
+          const sameOriginBase = resolveSameOriginBaseUrl(window.location.href);
+          const token = this.getSavedToken() || runtime.defaultToken || undefined;
+          if (sameOriginBase) {
+            await this.connect(sameOriginBase, token);
+            return;
+          }
+        }
+
+        const savedUrl = this.getSavedServerUrl();
+        if (savedUrl) {
+          await this.connect(savedUrl, this.getSavedToken() || undefined);
+          return;
+        }
+      } catch {
+        // Fall back seamlessly to Demo Library if server is unreachable on boot
+      }
+
+      if (store.mode === "disconnected") {
+        this.enableDemoMode();
+      }
+    })();
+
+    try {
+      await this.bootstrapPromise;
+    } finally {
+      this.bootstrapPromise = null;
+    }
+  }
 
   public getSavedServerUrl(): string {
     if (typeof localStorage === "undefined") return "";

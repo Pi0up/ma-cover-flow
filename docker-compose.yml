@@ -1,0 +1,12 @@
+services:
+  ma-cover-flow:
+    image: ghcr.io/pi0up/ma-cover-flow:latest
+    container_name: ma-cover-flow
+    restart: unless-stopped
+    ports:
+      - "8096:8096"
+    environment:
+      # Replace with your Music Assistant server URL (e.g. http://192.168.1.10:8095)
+      MA_SERVER_URL: "http://host.docker.internal:8095"
+      # Optional: long-lived access token generated in Music Assistant > Profile
+      MA_ACCESS_TOKEN: ""

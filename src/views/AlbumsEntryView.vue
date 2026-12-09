@@ -170,7 +170,7 @@ const tokenInput = ref(api.getSavedToken());
 
 async function refreshAlbums(): Promise<void> {
   if (store.mode === "disconnected") {
-    api.enableDemoMode();
+    await api.ensureInitialized();
   }
   try {
     albums.value = await api.getLibraryAlbums(undefined, undefined, 200, 0);
