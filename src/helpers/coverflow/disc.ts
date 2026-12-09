@@ -201,7 +201,7 @@ export function computeDiscTarget(params: {
   discSpinStyle?: DiscSpinStyle;
   isPlayingAlbumCentered: boolean;
   centerDeltaAbs: number;
-  isInspecting: boolean;
+  isInspecting?: boolean;
   playbackState: PlaybackState | undefined;
   reducedMotion: boolean;
 }): DiscTargetState {
@@ -209,7 +209,6 @@ export function computeDiscTarget(params: {
     params.resolvedDiscType !== null &&
     params.isPlayingAlbumCentered &&
     params.centerDeltaAbs <= CENTER_TOLERANCE &&
-    !params.isInspecting &&
     (params.playbackState === PlaybackState.PLAYING ||
       params.playbackState === PlaybackState.PAUSED);
 
@@ -249,22 +248,31 @@ export function computeDiscSpinBlur(
 }
 
 export const DISC_ACTIVE_EJECT_RATIO = 0.4;
+export const DISC_INSPECT_EJECT_RATIO = 0.28;
 export const DISC_STANDBY_EJECT_RATIO = 0.23;
 
 /**
  * Computes the local horizontal slide offset for the spinning disc.
- * During Ambient Standby (`standbyProgress -> 1`), the disc tucks further back inside
- * the sleeve so only a subtle crescent remains visible beside the spotlighted artwork.
+ * - During tracklist inspect (`inspectProgress -> 1`), the disc stays out and spinning with a compact
+ *   protrusion so it clears the side tracklist panel cleanly.
+ * - During Ambient Standby (`standbyProgress -> 1`), the disc tucks further back inside
+ *   the sleeve so only a subtle crescent remains visible beside the spotlighted artwork.
  */
 export function computeDiscSlideOffsetX(
   ejectProgress: number,
   standbyProgress: number,
   coverSize: number,
+  inspectProgress = 0,
 ): number {
   const clampedEject = Math.max(0, Math.min(1, ejectProgress));
   const clampedStandby = Math.max(0, Math.min(1, standbyProgress));
-  const ratio =
-    DISC_ACTIVE_EJECT_RATIO + (DISC_STANDBY_EJECT_RATIO - DISC_ACTIVE_EJECT_RATIO) * clampedStandby;
+  const clampedInspect = Math.max(0, Math.min(1, inspectProgress));
+  const standbyDelta = (DISC_STANDBY_EJECT_RATIO - DISC_ACTIVE_EJECT_RATIO) * clampedStandby;
+  const inspectDelta = (DISC_INSPECT_EJECT_RATIO - DISC_ACTIVE_EJECT_RATIO) * clampedInspect;
+  const ratio = Math.max(
+    DISC_STANDBY_EJECT_RATIO,
+    DISC_ACTIVE_EJECT_RATIO + standbyDelta + inspectDelta,
+  );
   return clampedEject * coverSize * ratio;
 }
 

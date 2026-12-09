@@ -50,6 +50,7 @@
       <CoverFlowCanvas
         :webgl-available="scene.webglAvailable.value"
         :context-lost="scene.contextLost.value"
+        :is-inspecting="isInspecting"
         :mount-scene="scene.mount"
         :unmount-scene="scene.unmount"
         :pick-cover-index="scene.pickCoverIndex"
@@ -58,7 +59,7 @@
         @end-drag="physics.endDrag"
         @wheel="onWheel"
         @cover-clicked="onCoverClicked"
-        @background-clicked="closeInspect"
+        @background-clicked="onBackgroundClicked"
         @return-to-albums="navigateBack"
       />
 
@@ -322,17 +323,21 @@ function onScrub(normalized: number): void {
   physics.scrubTo(normalized);
 }
 
+function onBackgroundClicked(): void {
+  onUserInteraction();
+  closeInspect();
+}
+
 function onCoverClicked(index: number): void {
   onUserInteraction();
-  if (index === physics.activeIndex.value) {
-    if (isInspecting.value) {
-      closeInspect();
-    } else {
-      openInspect();
-    }
+  if (isInspecting.value) {
+    closeInspect();
     return;
   }
-  closeInspect();
+  if (index === physics.activeIndex.value) {
+    openInspect();
+    return;
+  }
   physics.scrollToIndex(index);
 }
 

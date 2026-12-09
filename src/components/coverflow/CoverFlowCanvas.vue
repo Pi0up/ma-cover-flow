@@ -3,7 +3,11 @@
     <div
       v-if="webglAvailable"
       ref="canvasContainer"
-      class="h-full w-full cursor-grab active:cursor-grabbing"
+      :class="
+        isInspecting
+          ? 'h-full w-full cursor-pointer'
+          : 'h-full w-full cursor-grab active:cursor-grabbing'
+      "
       role="region"
       :aria-label="t('coverflow.title')"
       @pointerdown="onPointerDown"
@@ -66,6 +70,7 @@ const CLICK_DRAG_THRESHOLD_PX = 7;
 const props = defineProps<{
   webglAvailable: boolean;
   contextLost: boolean;
+  isInspecting?: boolean;
   mountScene: (el: HTMLElement) => void;
   unmountScene: () => void;
   pickCoverIndex: (clientX: number, clientY: number) => number | null;
@@ -90,6 +95,7 @@ let startY = 0;
 let lastX = 0;
 let lastTime = 0;
 let movedBeyondClick = false;
+let dragStarted = false;
 
 onMounted(() => {
   if (canvasContainer.value) {
@@ -109,8 +115,15 @@ function onPointerDown(event: PointerEvent): void {
   lastX = event.clientX;
   lastTime = performance.now();
   movedBeyondClick = false;
-  (event.currentTarget as HTMLElement | null)?.setPointerCapture(event.pointerId);
-  emit("startDrag");
+  dragStarted = false;
+  (event.currentTarget as HTMLElement | null)?.setPointerCapture?.(event.pointerId);
+
+  // While the tracklist panel is open, defer drag initiation until the user actually drags
+  // so a simple click on the cover area closes the tracklist cleanly instead of reopening it.
+  if (!props.isInspecting) {
+    dragStarted = true;
+    emit("startDrag");
+  }
 }
 
 function onPointerMove(event: PointerEvent): void {
@@ -124,19 +137,35 @@ function onPointerMove(event: PointerEvent): void {
     Math.hypot(event.clientX - startX, event.clientY - startY) > CLICK_DRAG_THRESHOLD_PX
   ) {
     movedBeyondClick = true;
+    if (!dragStarted) {
+      dragStarted = true;
+      emit("startDrag");
+    }
   }
 
   lastX = event.clientX;
   lastTime = now;
-  emit("updateDrag", dx, dtSeconds);
+
+  if (dragStarted) {
+    emit("updateDrag", dx, dtSeconds);
+  }
 }
 
 function finishPointer(event: PointerEvent, allowClick: boolean): void {
   if (activePointerId !== event.pointerId) return;
   activePointerId = null;
-  emit("endDrag");
+
+  if (dragStarted) {
+    dragStarted = false;
+    emit("endDrag");
+  }
 
   if (allowClick && !movedBeyondClick) {
+    if (props.isInspecting) {
+      emit("backgroundClicked");
+      return;
+    }
+
     const picked = props.pickCoverIndex(event.clientX, event.clientY);
     if (picked !== null) {
       emit("coverClicked", picked);

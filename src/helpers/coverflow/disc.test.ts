@@ -8,6 +8,7 @@ import {
   computeDiscTarget,
   createInitialDiscState,
   DISC_ACTIVE_EJECT_RATIO,
+  DISC_INSPECT_EJECT_RATIO,
   DISC_STANDBY_EJECT_RATIO,
   findActiveAlbumIndex,
   isAlbumActiveOnPlayer,
@@ -110,7 +111,7 @@ describe("coverflow disc physics and auto-detection helper", () => {
     expect(resolveDiscType({ discMode: "off", album: modernAlbum, hasDiscArt: true })).toBeNull();
   });
 
-  it("ejects and spins when centered & playing, stops spinning when paused, and retracts when inspecting or off", () => {
+  it("ejects and spins when centered & playing (including while inspecting), stops spinning when paused, and retracts when off", () => {
     const vinylPlay = computeDiscTarget({
       resolvedDiscType: "vinyl",
       isPlayingAlbumCentered: true,
@@ -152,8 +153,8 @@ describe("coverflow disc physics and auto-detection helper", () => {
       playbackState: PlaybackState.PLAYING,
       reducedMotion: false,
     });
-    expect(inspecting.targetEject).toBe(0);
-    expect(inspecting.targetAngularVelocity).toBe(0);
+    expect(inspecting.targetEject).toBe(1);
+    expect(inspecting.targetAngularVelocity).toBeCloseTo(VINYL_ANGULAR_VELOCITY);
 
     const disabled = computeDiscTarget({
       resolvedDiscType: null,
@@ -232,14 +233,17 @@ describe("coverflow disc physics and auto-detection helper", () => {
     expect(clipUv).toBeLessThan(0.63);
   });
 
-  it("tucks the disc deeper inside the sleeve during Ambient Standby mode", () => {
+  it("tucks the disc slightly during tracklist inspect and deeper during Ambient Standby", () => {
     const coverSize = 2.2;
-    const activeSlide = computeDiscSlideOffsetX(1, 0, coverSize);
-    const standbySlide = computeDiscSlideOffsetX(1, 1, coverSize);
+    const activeSlide = computeDiscSlideOffsetX(1, 0, coverSize, 0);
+    const inspectSlide = computeDiscSlideOffsetX(1, 0, coverSize, 1);
+    const standbySlide = computeDiscSlideOffsetX(1, 1, coverSize, 0);
 
     expect(activeSlide).toBeCloseTo(coverSize * DISC_ACTIVE_EJECT_RATIO);
+    expect(inspectSlide).toBeCloseTo(coverSize * DISC_INSPECT_EJECT_RATIO);
     expect(standbySlide).toBeCloseTo(coverSize * DISC_STANDBY_EJECT_RATIO);
-    expect(standbySlide).toBeLessThan(activeSlide);
-    expect(computeDiscSlideOffsetX(0, 1, coverSize)).toBe(0);
+    expect(standbySlide).toBeLessThan(inspectSlide);
+    expect(inspectSlide).toBeLessThan(activeSlide);
+    expect(computeDiscSlideOffsetX(0, 1, coverSize, 1)).toBe(0);
   });
 });

@@ -507,7 +507,7 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
     } else {
       const compactDesktop = aspect < 1.35;
       const inspectShiftX = compactDesktop
-        ? Math.max(1.42, aspect * 1.35)
+        ? Math.max(1.52, aspect * 1.38)
         : Math.min(1.65, Math.max(1.25, aspect * 0.92));
       const inspectZAdjust = compactDesktop ? 0.45 : -0.55;
       camera.position.x = inspectProgress * inspectShiftX;
@@ -671,11 +671,12 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
           }
         }
 
-        // Slide out along the sleeve's own local X axis (tucking deeper inside during Ambient Standby)
+        // Slide out along the sleeve's own local X axis (tucking cleanly during inspect or Ambient Standby)
         const localSlideX = computeDiscSlideOffsetX(
           discState.ejectProgress,
           standbyProgress,
           COVER_SIZE,
+          inspectProgress,
         );
         const alpha = Math.min(1, discState.ejectProgress * 3.5);
         const reflectionOpacity =
