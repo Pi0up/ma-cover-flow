@@ -27,6 +27,9 @@
     "follow_playback": "Follow playback",
     "follow_playback_on": "Auto-follow playback enabled",
     "follow_playback_off": "Auto-follow playback disabled",
+    "fullscreen_enter": "Enter fullscreen",
+    "fullscreen_exit": "Exit fullscreen",
+    "fullscreen_failed": "Fullscreen is not available in this context",
     "sort": {
       "label": "Sort albums",
       "artist_name": "Artist",

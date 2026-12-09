@@ -171,6 +171,22 @@
         <Disc3 :class="cn('h-4 w-4', followPlayback && 'animate-spin [animation-duration:8s]')" />
       </button>
 
+      <!-- Fullscreen toggle -->
+      <button
+        v-if="fullscreenSupported"
+        type="button"
+        class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-white/6 hover:text-zinc-100"
+        :aria-label="
+          isFullscreen ? t('coverflow.fullscreen_exit') : t('coverflow.fullscreen_enter')
+        "
+        :aria-pressed="isFullscreen"
+        :title="isFullscreen ? t('coverflow.fullscreen_exit') : t('coverflow.fullscreen_enter')"
+        @click="emit('toggleFullscreen')"
+      >
+        <Minimize2 v-if="isFullscreen" class="h-4 w-4" />
+        <Maximize2 v-else class="h-4 w-4" />
+      </button>
+
       <span class="mx-1 h-3.5 w-px bg-white/10" aria-hidden="true" />
 
       <!-- Tertiary Settings icon (bare ghost button) -->
@@ -190,7 +206,17 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { ArrowLeft, ArrowUpDown, Disc3, Heart, Search, Settings, X } from "@lucide/vue";
+import {
+  ArrowLeft,
+  ArrowUpDown,
+  Disc3,
+  Heart,
+  Maximize2,
+  Minimize2,
+  Search,
+  Settings,
+  X,
+} from "@lucide/vue";
 import { cn } from "@/lib/utils";
 import { SortDirection, SortField } from "@/plugins/api/interfaces";
 import type { ConnectionMode } from "@/plugins/store";
@@ -203,6 +229,8 @@ const props = defineProps<{
   favoritesOnly: boolean;
   searchQuery: string;
   followPlayback: boolean;
+  isFullscreen: boolean;
+  fullscreenSupported: boolean;
   dimmed: boolean;
   standby: boolean;
 }>();
@@ -213,6 +241,7 @@ const emit = defineEmits<{
   selectSort: [field: SortField];
   toggleFavorites: [];
   toggleFollowPlayback: [];
+  toggleFullscreen: [];
   "update:searchQuery": [value: string];
   "update:interactionOpen": [open: boolean];
 }>();

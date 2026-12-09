@@ -1,5 +1,6 @@
 <template>
   <main
+    ref="rootRef"
     :class="
       cn(
         'relative flex h-full w-full flex-col overflow-hidden bg-[#050608] text-zinc-100 select-none',
@@ -30,6 +31,8 @@
       :favorites-only="library.favoritesOnly.value"
       :search-query="library.searchQuery.value"
       :follow-playback="follow.enabled.value"
+      :is-fullscreen="isFullscreen"
+      :fullscreen-supported="isFullscreenSupported"
       :dimmed="settings.autoDimHud && hudDimmed && !isInspecting"
       :standby="standby.isStandby.value"
       @back="navigateBack"
@@ -37,6 +40,7 @@
       @select-sort="onSelectSort"
       @toggle-favorites="onToggleFavorites"
       @toggle-follow-playback="onToggleFollowPlayback"
+      @toggle-fullscreen="onToggleFullscreen"
       @update:search-query="(val) => (library.searchQuery.value = val)"
       @update:interaction-open="(open) => (hudInteractionOpen = open)"
     />
@@ -128,7 +132,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
-import { usePreferredReducedMotion } from "@vueuse/core";
+import { useFullscreen, usePreferredReducedMotion } from "@vueuse/core";
 import { toast } from "vue-sonner";
 import CoverFlowAlbumCaption from "@components/coverflow/CoverFlowAlbumCaption.vue";
 import CoverFlowCanvas from "@components/coverflow/CoverFlowCanvas.vue";
@@ -159,6 +163,12 @@ const reducedMotion = computed(() => reducedMotionPref.value === "reduce");
 const isMobile = computed(() => store.mobileLayout);
 
 const library = useCoverFlowLibrary();
+const rootRef = ref<HTMLElement | null>(null);
+const {
+  isFullscreen,
+  isSupported: isFullscreenSupported,
+  toggle: toggleFullscreen,
+} = useFullscreen(rootRef);
 const isInspecting = ref(false);
 const hudDimmed = ref(false);
 const hudInteractionOpen = ref(false);
@@ -346,6 +356,15 @@ function onToggleFollowPlayback(): void {
   toast.success(enabled ? t("coverflow.follow_playback_on") : t("coverflow.follow_playback_off"));
 }
 
+async function onToggleFullscreen(): Promise<void> {
+  onUserInteraction();
+  try {
+    await toggleFullscreen();
+  } catch {
+    toast.error(t("coverflow.fullscreen_failed"));
+  }
+}
+
 function isEditableElement(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   const tag = target.tagName;
@@ -362,6 +381,18 @@ function onKeyDown(event: KeyboardEvent): void {
     } else {
       standby.enterStandbyNow();
     }
+    return;
+  }
+
+  if (
+    event.key.toLowerCase() === "f" &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.altKey &&
+    isFullscreenSupported.value
+  ) {
+    event.preventDefault();
+    void onToggleFullscreen();
     return;
   }
 

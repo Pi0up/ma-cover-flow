@@ -27,6 +27,9 @@
     "follow_playback": "Suivre la lecture",
     "follow_playback_on": "Suivi automatique de la lecture activé",
     "follow_playback_off": "Suivi automatique de la lecture désactivé",
+    "fullscreen_enter": "Passer en plein écran",
+    "fullscreen_exit": "Quitter le plein écran",
+    "fullscreen_failed": "Le mode plein écran n'est pas disponible dans ce contexte",
     "sort": {
       "label": "Trier les albums",
       "artist_name": "Artiste",
