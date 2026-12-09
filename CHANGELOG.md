@@ -5,6 +5,17 @@ All notable changes to `ma-cover-flow` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2026-12-09
+
+### Added
+- **Spinning Vinyl / CD Disc** (`src/helpers/coverflow/disc.ts`, `src/helpers/coverflow/discShaders.ts`):
+  - Slides out cleanly to the right of the active playing album when centered (browsing + Ambient Standby), gently clears the right neighboring cover to avoid 3D overlap, coasts smoothly to a stop on Pause (turntable motor inertia), and retracts when scrolling away, inspecting the tracklist, or going idle.
+  - **Vinyl mode** (default): custom WebGL anisotropic shader with concentric microgrooves, track-gap bands, fixed-studio diagonal specular sheen, and circular center label using Music Assistant `DISCART` (or album cover fallback).
+  - **CD mode**: renders Music Assistant `DISCART` when available with frosted inner clamping hub and iridescent clear coat, or falls back to a brushed metallic silver CD with rainbow iridescence and silkscreened cover art.
+  - Synchronized WebGL floor reflection beneath the protruding rotating disc.
+- Added **Playing disc** (`Vinyl` / `CD` / `Off`) and **Use Music Assistant disc art** controls in `/settings`, plus demo `DISCART` artwork for instant preview.
+- Added unit tests for `disc.ts` and `getAlbumDiscArtUrl` (32 passing tests total).
+
 ## [0.5.2] - 2026-12-09
 
 ### Changed
