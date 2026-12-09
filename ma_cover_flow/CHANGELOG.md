@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.8
+
+- Restored the realistic metallic silver striated optical Compact Disc fallback (with micro-etched concentric data tracks and prismatic diffraction iridescence) when no `DISCART` image exists, removing the flat solid-color surface.
+
 ## 0.10.7
 
 - Centered the 3D WebGL cover line vertically on the stage (`BASE_CAMERA_Y = 0`, `BASE_CAMERA_Z = 6.5`, neutral look-at Y).

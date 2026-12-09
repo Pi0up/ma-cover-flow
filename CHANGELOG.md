@@ -5,6 +5,11 @@ All notable changes to `ma-cover-flow` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.8] - 2026-12-09
+
+### Changed
+- Removed the cover-derived solid-color CD surface fallback (`uDiscColor`) in `src/helpers/coverflow/discShaders.ts` and `src/composables/coverflow/useCoverFlowScene.ts`, restoring the realistic metallic silver striated optical Compact Disc with micro-etched concentric data tracks and conical rainbow prism diffraction when no `DISCART` artwork exists.
+
 ## [0.10.7] - 2026-12-09
 
 ### Changed
