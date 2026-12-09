@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.5
+
+- Added a subtle floating gap (`REFLECTION_GAP = 0.055`) between album covers / spinning discs and their mirrored floor reflection so covers gently hover above the reflective stage.
+
 ## 0.10.4
 
 - Rebalanced floor reflection luminance (`0.72`), vertical fade (`pow(..., 1.65)`), and dark-tone mask (`smoothstep(0.015, 0.12, ...)`) so reflections read clearly across the full 0–100% intensity slider while remaining softly blurred, dimmer than the cover, and free of drop shadows.
