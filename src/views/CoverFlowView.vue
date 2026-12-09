@@ -37,10 +37,6 @@
       :standby="standby.isStandby.value"
       :album="activeAlbum"
       :caption-hidden="isInspecting || !scene.webglAvailable.value"
-      :playing-track-title="
-        settings.standbyShowPlayingTrack ? (activePlayer?.current_media?.title ?? null) : null
-      "
-      :is-playing="activePlayer?.playback_state === PlaybackState.PLAYING"
       @back="navigateBack"
       @open-settings="navigateSettings"
       @select-sort="onSelectSort"
@@ -54,7 +50,7 @@
     />
 
     <!-- WebGL Cover Flow Stage (fills available height between top app bar and bottom of page) -->
-    <div class="relative min-h-0 flex-1">
+    <div ref="stageRef" class="relative min-h-0 flex-1">
       <CoverFlowCanvas
         :webgl-available="scene.webglAvailable.value"
         :context-lost="scene.contextLost.value"
@@ -70,6 +66,44 @@
         @background-clicked="onBackgroundClicked"
         @return-to-albums="navigateBack"
       />
+
+      <!-- Idle Standby Album Cartouche (centered halfway between hero cover bottom and screen bottom) -->
+      <div
+        v-if="activeAlbum"
+        :style="{ bottom: `max(38px, ${standbyCaptionBottomPct.toFixed(2)}%)` }"
+        :class="
+          cn(
+            'pointer-events-none absolute inset-x-0 z-20 flex flex-col items-center px-6 text-center transition-all ease-out',
+            standby.isStandby.value && !isInspecting && scene.webglAvailable.value
+              ? 'translate-y-1/2 opacity-100 duration-1000'
+              : 'translate-y-[calc(50%+10px)] opacity-0 duration-500',
+          )
+        "
+      >
+        <div
+          v-if="settings.standbyShowPlayingTrack && activePlayer?.current_media?.title"
+          class="mb-1 flex max-w-xl items-center justify-center gap-1.5"
+        >
+          <Music2
+            :class="
+              cn(
+                'h-3.5 w-3.5 shrink-0 text-sky-400',
+                activePlayer?.playback_state === PlaybackState.PLAYING && 'animate-pulse',
+              )
+            "
+          />
+          <p class="truncate text-xs font-medium tracking-wide text-zinc-200 sm:text-sm">
+            {{ activePlayer.current_media.title }}
+          </p>
+        </div>
+        <h1 class="max-w-xl truncate text-base font-semibold tracking-tight text-white sm:text-lg">
+          {{ activeAlbum.name }}
+        </h1>
+        <p class="mt-0.5 max-w-lg truncate text-xs text-zinc-400 sm:text-sm">
+          <span>{{ formatArtists(activeAlbum) }}</span>
+          <span v-if="activeAlbum.year" class="text-zinc-500"> · {{ activeAlbum.year }}</span>
+        </p>
+      </div>
 
       <!-- Empty Filter State -->
       <div
@@ -128,7 +162,8 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
-import { useFullscreen, usePreferredReducedMotion } from "@vueuse/core";
+import { useElementSize, useFullscreen, usePreferredReducedMotion } from "@vueuse/core";
+import { Music2 } from "@lucide/vue";
 import { toast } from "vue-sonner";
 import CoverFlowCanvas from "@components/coverflow/CoverFlowCanvas.vue";
 import CoverFlowHudTop from "@components/coverflow/CoverFlowHudTop.vue";
@@ -141,7 +176,11 @@ import { useCoverFlowPhysics } from "@/composables/coverflow/useCoverFlowPhysics
 import { useCoverFlowScene } from "@/composables/coverflow/useCoverFlowScene";
 import { useFollowPlayback } from "@/composables/coverflow/useFollowPlayback";
 import { useIdleStandby } from "@/composables/coverflow/useIdleStandby";
-import { getScrubberMarker } from "@/helpers/coverflow/scrubber";
+import {
+  buildLayoutConfigFromSettings,
+  computeHeroBottomGapFraction,
+} from "@/helpers/coverflow/layout";
+import { formatArtists, getScrubberMarker } from "@/helpers/coverflow/scrubber";
 import { cn } from "@/lib/utils";
 import { PlaybackState, type Album, type SortField } from "@/plugins/api/interfaces";
 import { settings } from "@/plugins/settings";
@@ -159,6 +198,24 @@ const isMobile = computed(() => store.mobileLayout);
 
 const library = useCoverFlowLibrary();
 const rootRef = ref<HTMLElement | null>(null);
+const stageRef = ref<HTMLElement | null>(null);
+const { width: stageWidth, height: stageHeight } = useElementSize(stageRef);
+const stageAspect = computed(() =>
+  stageWidth.value > 0 && stageHeight.value > 0 ? stageWidth.value / stageHeight.value : 16 / 9,
+);
+const standbyCaptionBottomPct = computed(() => {
+  const layout = buildLayoutConfigFromSettings(settings);
+  return (
+    computeHeroBottomGapFraction({
+      aspect: stageAspect.value,
+      fovDeg: 40,
+      centerZ: layout.centerZ,
+      centerScale: layout.centerScale,
+      coverSize: 2.2,
+      standbyProgress: 1,
+    }) * 50
+  );
+});
 const {
   isFullscreen,
   isSupported: isFullscreenSupported,
