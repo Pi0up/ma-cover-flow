@@ -5,6 +5,13 @@ All notable changes to `ma-cover-flow` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] - 2026-12-09
+
+### Fixed
+- Prevented the bottom scrubber container from overlapping the `Play` and `Show tracks` caption buttons by scoping pointer events strictly to the scrubber track and floating the marker pill above it.
+- Moved `vue-sonner` notifications to `top-center` below the top HUD so toasts never cover the floating Now Playing pill.
+- Refined Three.js camera framing and medium-viewport tracklist panel width (`340px` on `md`) so the centered album cover stays cleanly framed beside the tracklist panel without clipping.
+
 ## [0.1.0] - 2026-12-09
 
 ### Added
