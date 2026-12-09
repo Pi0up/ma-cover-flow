@@ -5,6 +5,11 @@ All notable changes to `ma-cover-flow` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.1] - 2026-12-09
+
+### Changed
+- Upgraded the WebGL vinyl shader (`src/helpers/coverflow/discShaders.ts`) to photorealistic hair-fine multi-frequency microgrooves with organic musical-passage density modulation, razor-sharp glossy inter-track gap bands, a mirror-smooth dead-wax run-out area with a subtle spiral lead-out trace, tighter hourglass anisotropic specular reflections, and a glossy beveled outer lip.
+
 ## [0.7.0] - 2026-12-09
 
 ### Added
