@@ -125,6 +125,13 @@
       "ambient_level_desc": "Lowered backdrop glow intensity while in ambient standby"
     },
     "visuals": {
+      "disc_mode": "Playing disc",
+      "disc_mode_desc": "Show a spinning Vinyl or CD sliding out of the active playing album cover",
+      "disc_mode_vinyl": "Vinyl",
+      "disc_mode_cd": "CD",
+      "disc_mode_off": "Off",
+      "use_discart": "Use Music Assistant disc art",
+      "use_discart_desc": "Apply database DISCART imagery to the CD surface or Vinyl center label when available",
       "density": "Cover spacing",
       "density_desc": "Horizontal spacing between neighboring album sleeves",
       "density_compact": "Compact",

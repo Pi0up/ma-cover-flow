@@ -125,6 +125,13 @@
       "ambient_level_desc": "Intensité réduite du halo lumineux pendant le mode veille"
     },
     "visuals": {
+      "disc_mode": "Disque en lecture",
+      "disc_mode_desc": "Fait sortir et tourner un Vinyle ou un CD derrière la pochette en cours de lecture",
+      "disc_mode_vinyl": "Vinyle",
+      "disc_mode_cd": "CD",
+      "disc_mode_off": "Désactivé",
+      "use_discart": "Utiliser l'image DISCART",
+      "use_discart_desc": "Applique l'image DISCART de Music Assistant sur le CD ou le macaron central du vinyle si disponible",
       "density": "Espacement des pochettes",
       "density_desc": "Densité horizontale entre les pochettes d'albums voisines",
       "density_compact": "Compact",

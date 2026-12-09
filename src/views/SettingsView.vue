@@ -128,6 +128,43 @@
           </div>
 
           <div class="divide-y divide-white/8">
+            <!-- Playing Disc Mode (Vinyl / CD / Off) -->
+            <div class="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p class="text-sm font-medium text-zinc-100">
+                  {{ t("settings.visuals.disc_mode") }}
+                </p>
+                <p class="mt-0.5 text-xs text-zinc-400">
+                  {{ t("settings.visuals.disc_mode_desc") }}
+                </p>
+              </div>
+              <div class="inline-flex rounded-full border border-white/12 bg-zinc-950/80 p-1">
+                <button
+                  v-for="option in discModeOptions"
+                  :key="option.value"
+                  type="button"
+                  :class="
+                    cn(
+                      'rounded-full px-3.5 py-1.5 text-xs font-medium transition',
+                      settings.discMode === option.value
+                        ? 'bg-white text-zinc-950'
+                        : 'text-zinc-300 hover:text-white',
+                    )
+                  "
+                  @click="settings.discMode = option.value"
+                >
+                  {{ option.label }}
+                </button>
+              </div>
+            </div>
+
+            <SettingsSwitchRow
+              v-model="settings.useDiscArt"
+              :label="t('settings.visuals.use_discart')"
+              :description="t('settings.visuals.use_discart_desc')"
+              :disabled="settings.discMode === 'off'"
+            />
+
             <!-- Cover Spacing Density Segmented Control -->
             <div class="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between">
               <div>
@@ -334,11 +371,18 @@ import {
   resetSettings,
   settings,
   type CoverDensity,
+  type DiscMode,
   type LanguagePreference,
 } from "@/plugins/settings";
 
 const router = useRouter();
 const { t } = useI18n();
+
+const discModeOptions = computed<Array<{ value: DiscMode; label: string }>>(() => [
+  { value: "vinyl", label: t("settings.visuals.disc_mode_vinyl") },
+  { value: "cd", label: t("settings.visuals.disc_mode_cd") },
+  { value: "off", label: t("settings.visuals.disc_mode_off") },
+]);
 
 const densityOptions = computed<Array<{ value: CoverDensity; label: string }>>(() => [
   { value: "compact", label: t("settings.visuals.density_compact") },

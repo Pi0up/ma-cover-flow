@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   getAlbumCoverUrl,
+  getAlbumDiscArtUrl,
   getMediaItemImageUrl,
   normalizeImageProxySize,
 } from "@/helpers/coverflow/imageUrl";
@@ -36,5 +37,27 @@ describe("coverflow imageUrl helper", () => {
       512,
     );
     expect(resolved).toBe(dataUrl);
+  });
+
+  it("extracts DISCART image URL from album metadata when present", () => {
+    const albumWithDisc = makeAlbum({
+      metadata: {
+        images: [
+          {
+            type: ImageType.DISCART,
+            path: "https://example.com/disc.png",
+            provider: "fanart",
+            remotely_accessible: true,
+            proxy_id: "disc999",
+          },
+        ],
+      },
+    });
+    expect(getAlbumDiscArtUrl(albumWithDisc, null, "http://ma.local:8095", 512)).toBe(
+      "http://ma.local:8095/imageproxy/disc999?size=512&fmt=jpg",
+    );
+
+    const albumWithoutDisc = makeAlbum({ metadata: { images: [] } });
+    expect(getAlbumDiscArtUrl(albumWithoutDisc, null, "http://ma.local:8095", 512)).toBe("");
   });
 });

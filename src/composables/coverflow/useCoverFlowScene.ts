@@ -6,7 +6,19 @@ import {
   lerpRgb,
   type RgbColor,
 } from "@/helpers/coverflow/color";
-import { getAlbumCoverUrl } from "@/helpers/coverflow/imageUrl";
+import {
+  computeDiscTarget,
+  createInitialDiscState,
+  isAlbumActiveOnPlayer,
+  stepDiscPhysics,
+  type DiscPhysicsState,
+} from "@/helpers/coverflow/disc";
+import {
+  DISC_FRAGMENT_SHADER,
+  DISC_REFLECTION_FRAGMENT_SHADER,
+  DISC_VERTEX_SHADER,
+} from "@/helpers/coverflow/discShaders";
+import { getAlbumCoverUrl, getAlbumDiscArtUrl } from "@/helpers/coverflow/imageUrl";
 import {
   buildLayoutConfigFromSettings,
   computeCoverTransform,
@@ -16,6 +28,7 @@ import {
 import { api } from "@/plugins/api";
 import type { Album } from "@/plugins/api/interfaces";
 import { settings } from "@/plugins/settings";
+import { activePlayer, activePlayerQueue } from "@/plugins/store";
 
 interface CoverSlot {
   group: THREE.Group;
@@ -43,6 +56,8 @@ export interface CoverFlowSceneOptions {
 }
 
 const COVER_SIZE = 2.2;
+const DISC_SIZE = COVER_SIZE * 0.95;
+const DISC_EJECT_OFFSET_X = COVER_SIZE * 0.4;
 const REFLECTION_HEIGHT = 1.4;
 const REFLECTION_GAP = 0.03;
 const MAX_TEXTURE_CACHE = 48;
@@ -176,17 +191,27 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
 
   let coverGeometry: THREE.PlaneGeometry | null = null;
   let reflectionGeometry: THREE.PlaneGeometry | null = null;
+  let discGeometry: THREE.PlaneGeometry | null = null;
+  let discReflectionGeometry: THREE.PlaneGeometry | null = null;
+  let discGroup: THREE.Group | null = null;
+  let discMesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial> | null = null;
+  let discReflectionMesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial> | null = null;
   let placeholderTexture: THREE.CanvasTexture | null = null;
 
   const slots: CoverSlot[] = [];
   const textureCache = new Map<string, TextureCacheEntry>();
+  const discArtCache = new Map<string, TextureCacheEntry>();
   const inflightLoads = new Set<string>();
+  const inflightDiscArtLoads = new Set<string>();
   const raycaster = new THREE.Raycaster();
   const pointerNdc = new THREE.Vector2();
   const sharedRimColor = new THREE.Color(0x3b82f6);
 
   let inspectProgress = 0;
   let standbyProgress = 0;
+  let discState: DiscPhysicsState = createInitialDiscState();
+  let activeDiscAlbumUri = "";
+  let activeDiscArtUrl = "";
   let currentLightRgb: RgbColor = { ...DEFAULT_AMBIENT_COLOR };
   let isDisposed = false;
 
@@ -223,6 +248,56 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
         slot.reflectionMesh.material.uniforms.uMap.value = texture;
       }
     }
+    if (activeDiscAlbumUri === albumUri && discMesh && discReflectionMesh) {
+      discMesh.material.uniforms.uLabelMap.value = texture;
+      discReflectionMesh.material.uniforms.uLabelMap.value = texture;
+    }
+  }
+
+  function requestDiscArtTexture(url: string): THREE.Texture | null {
+    if (!url) return null;
+    const cached = discArtCache.get(url);
+    if (cached) {
+      cached.lastUsed = performance.now();
+      return cached.texture;
+    }
+
+    if (inflightDiscArtLoads.has(url)) {
+      return null;
+    }
+
+    inflightDiscArtLoads.add(url);
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.decoding = "async";
+
+    img.onload = () => {
+      inflightDiscArtLoads.delete(url);
+      if (isDisposed) return;
+
+      const texture = new THREE.Texture(img);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.generateMipmaps = true;
+      texture.minFilter = THREE.LinearMipmapLinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+      texture.anisotropy = Math.min(4, renderer?.capabilities.getMaxAnisotropy() ?? 1);
+      texture.needsUpdate = true;
+
+      discArtCache.set(url, { texture, lastUsed: performance.now() });
+      if (activeDiscArtUrl === url && discMesh && discReflectionMesh) {
+        discMesh.material.uniforms.uDiscArtMap.value = texture;
+        discMesh.material.uniforms.uHasDiscArt.value = 1;
+        discReflectionMesh.material.uniforms.uDiscArtMap.value = texture;
+        discReflectionMesh.material.uniforms.uHasDiscArt.value = 1;
+      }
+    };
+
+    img.onerror = () => {
+      inflightDiscArtLoads.delete(url);
+    };
+
+    img.src = url;
+    return null;
   }
 
   function requestCoverTexture(album: Album): THREE.Texture {
@@ -325,6 +400,58 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
         albumUri: "",
       });
     }
+
+    // Build dedicated WebGL spinning disc + synchronized reflection mesh behind hero cover
+    if (discGeometry && discReflectionGeometry) {
+      discGroup = new THREE.Group();
+      discGroup.visible = false;
+
+      const discMaterial = new THREE.ShaderMaterial({
+        uniforms: {
+          uLabelMap: { value: placeholderTexture },
+          uDiscArtMap: { value: placeholderTexture },
+          uHasDiscArt: { value: 0 },
+          uMode: { value: 0 },
+          uRotation: { value: 0 },
+          uRimColor: { value: sharedRimColor },
+          uAlpha: { value: 0 },
+        },
+        vertexShader: DISC_VERTEX_SHADER,
+        fragmentShader: DISC_FRAGMENT_SHADER,
+        transparent: true,
+        depthWrite: false,
+      });
+
+      discMesh = new THREE.Mesh(discGeometry, discMaterial);
+      discMesh.position.set(0, 0, 0);
+
+      const discReflectionMaterial = new THREE.ShaderMaterial({
+        uniforms: {
+          uLabelMap: { value: placeholderTexture },
+          uDiscArtMap: { value: placeholderTexture },
+          uHasDiscArt: { value: 0 },
+          uMode: { value: 0 },
+          uRotation: { value: 0 },
+          uRimColor: { value: sharedRimColor },
+          uOpacity: { value: 0 },
+        },
+        vertexShader: DISC_VERTEX_SHADER,
+        fragmentShader: DISC_REFLECTION_FRAGMENT_SHADER,
+        transparent: true,
+        depthWrite: false,
+      });
+
+      discReflectionMesh = new THREE.Mesh(discReflectionGeometry, discReflectionMaterial);
+      discReflectionMesh.position.set(
+        0,
+        -(COVER_SIZE / 2 + REFLECTION_HEIGHT / 2 + REFLECTION_GAP),
+        0,
+      );
+
+      discGroup.add(discMesh);
+      discGroup.add(discReflectionMesh);
+      scene.add(discGroup);
+    }
   }
 
   function syncSlotsAndCamera(dtSeconds: number): void {
@@ -388,6 +515,25 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
     const list = options.albums.value;
     const scrollPos = options.scrollPosition.value;
     const activeConfig = layoutConfig.value;
+
+    // Update playing Vinyl / CD disc physics before computing right-neighbor clearance
+    const nearestIndex = Math.max(0, Math.min(list.length - 1, Math.round(scrollPos)));
+    const centerAlbum = list[nearestIndex];
+    const player = activePlayer.value;
+    const queue = activePlayerQueue.value;
+    const isPlayingAlbumCentered = isAlbumActiveOnPlayer(centerAlbum, player, queue);
+    const centerDelta = list.length > 0 ? nearestIndex - scrollPos : 0;
+
+    const discTarget = computeDiscTarget({
+      discMode: settings.discMode,
+      isPlayingAlbumCentered,
+      centerDeltaAbs: Math.abs(centerDelta),
+      isInspecting: options.isInspecting.value,
+      playbackState: player?.playback_state,
+      reducedMotion: options.reducedMotion.value,
+    });
+    discState = stepDiscPhysics(discState, discTarget, dtSeconds, options.reducedMotion.value);
+
     const { start, end } = computeVisibleWindow(scrollPos, list.length, activeConfig.visibleRadius);
 
     let slotCursor = 0;
@@ -399,6 +545,7 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
         inspectProgress,
         standbyProgress,
         activeConfig,
+        discState.ejectProgress,
       );
 
       slot.albumIndex = idx;
@@ -424,6 +571,64 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
     for (let i = slotCursor; i < slots.length; i++) {
       slots[i].group.visible = false;
       slots[i].albumIndex = -1;
+    }
+
+    // Position and shade the spinning Vinyl / CD disc behind the hero cover
+    if (discGroup && discMesh && discReflectionMesh) {
+      if (discState.ejectProgress > 0.01 && centerAlbum && settings.discMode !== "off") {
+        const heroTransform = computeCoverTransform(
+          centerDelta,
+          inspectProgress,
+          standbyProgress,
+          activeConfig,
+          discState.ejectProgress,
+        );
+        const modeVal = settings.discMode === "cd" ? 1 : 0;
+
+        if (activeDiscAlbumUri !== centerAlbum.uri) {
+          activeDiscAlbumUri = centerAlbum.uri;
+          const coverTex = requestCoverTexture(centerAlbum);
+          discMesh.material.uniforms.uLabelMap.value = coverTex;
+          discReflectionMesh.material.uniforms.uLabelMap.value = coverTex;
+        }
+
+        const discUrl = settings.useDiscArt
+          ? getAlbumDiscArtUrl(centerAlbum, queue?.current_item?.media_item, api.baseUrl, 512)
+          : "";
+        if (discUrl !== activeDiscArtUrl) {
+          activeDiscArtUrl = discUrl;
+          const discTex = requestDiscArtTexture(discUrl);
+          if (discTex) {
+            discMesh.material.uniforms.uDiscArtMap.value = discTex;
+            discMesh.material.uniforms.uHasDiscArt.value = 1;
+            discReflectionMesh.material.uniforms.uDiscArtMap.value = discTex;
+            discReflectionMesh.material.uniforms.uHasDiscArt.value = 1;
+          } else {
+            discMesh.material.uniforms.uHasDiscArt.value = 0;
+            discReflectionMesh.material.uniforms.uHasDiscArt.value = 0;
+          }
+        }
+
+        const slideX = discState.ejectProgress * DISC_EJECT_OFFSET_X * heroTransform.scale;
+        const alpha = Math.min(1, discState.ejectProgress * 3.5);
+        const reflectionOpacity =
+          alpha * activeConfig.reflectionStrength * (0.9 - standbyProgress * 0.12);
+
+        discGroup.visible = true;
+        discGroup.position.set(heroTransform.x + slideX, heroTransform.y, heroTransform.z - 0.045);
+        discGroup.rotation.set(0, heroTransform.rotationY, 0);
+        discGroup.scale.setScalar(heroTransform.scale);
+
+        discMesh.material.uniforms.uMode.value = modeVal;
+        discMesh.material.uniforms.uRotation.value = discState.rotationRad;
+        discMesh.material.uniforms.uAlpha.value = alpha;
+
+        discReflectionMesh.material.uniforms.uMode.value = modeVal;
+        discReflectionMesh.material.uniforms.uRotation.value = discState.rotationRad;
+        discReflectionMesh.material.uniforms.uOpacity.value = reflectionOpacity;
+      } else {
+        discGroup.visible = false;
+      }
     }
   }
 
@@ -480,6 +685,8 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
 
     coverGeometry = new THREE.PlaneGeometry(COVER_SIZE, COVER_SIZE);
     reflectionGeometry = new THREE.PlaneGeometry(COVER_SIZE, REFLECTION_HEIGHT);
+    discGeometry = new THREE.PlaneGeometry(DISC_SIZE, DISC_SIZE);
+    discReflectionGeometry = new THREE.PlaneGeometry(DISC_SIZE, REFLECTION_HEIGHT);
     placeholderTexture = createPlaceholderTexture();
 
     buildSlotPool();
@@ -529,6 +736,15 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
     coverGeometry = null;
     reflectionGeometry?.dispose();
     reflectionGeometry = null;
+    discMesh?.material.dispose();
+    discMesh = null;
+    discReflectionMesh?.material.dispose();
+    discReflectionMesh = null;
+    discGroup = null;
+    discGeometry?.dispose();
+    discGeometry = null;
+    discReflectionGeometry?.dispose();
+    discReflectionGeometry = null;
     placeholderTexture?.dispose();
     placeholderTexture = null;
 
@@ -536,7 +752,14 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
       entry.texture.dispose();
     }
     textureCache.clear();
+    for (const [, entry] of discArtCache) {
+      entry.texture.dispose();
+    }
+    discArtCache.clear();
     inflightLoads.clear();
+    inflightDiscArtLoads.clear();
+    activeDiscAlbumUri = "";
+    activeDiscArtUrl = "";
 
     if (renderer) {
       renderer.domElement.removeEventListener("webglcontextlost", handleContextLost);

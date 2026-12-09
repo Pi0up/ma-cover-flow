@@ -101,6 +101,7 @@ export function computeCoverTransform(
   inspectProgress = 0,
   standbyProgress = 0,
   config: CoverFlowLayoutConfig = DEFAULT_LAYOUT_CONFIG,
+  discPeek = 0,
 ): CoverTransform {
   const absDelta = Math.abs(delta);
   const sign = delta >= 0 ? 1 : -1;
@@ -127,9 +128,12 @@ export function computeCoverTransform(
   const inspectClamped = clamp(inspectProgress, 0, 1);
   const standbyClamped = clamp(standbyProgress, 0, 1);
   const recessionScale = clamp(config.standbyRecessionScale, 0, 1);
+  const rightDiscClearance = delta > 0 ? clamp(discPeek, 0, 1) * sideFactor * 0.46 : 0;
 
   const spreadBoost =
-    inspectClamped * sideFactor * 0.48 + standbyClamped * sideFactor * 1.15 * recessionScale;
+    inspectClamped * sideFactor * 0.48 +
+    standbyClamped * sideFactor * 1.15 * recessionScale +
+    rightDiscClearance;
   const depthPush =
     inspectClamped * sideFactor * -0.95 + standbyClamped * sideFactor * -1.45 * recessionScale;
 

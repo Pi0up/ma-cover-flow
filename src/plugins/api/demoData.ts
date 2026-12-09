@@ -407,11 +407,62 @@ export function createDemoArtworkDataUrl(seed: DemoAlbumSeed): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
+export function createDemoDiscArtDataUrl(seed: DemoAlbumSeed): string {
+  const [dark, mid, accent] = seed.palette;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+    <defs>
+      <radialGradient id="discBg" cx="40%" cy="35%" r="72%">
+        <stop offset="0%" stop-color="${accent}"/>
+        <stop offset="52%" stop-color="${mid}"/>
+        <stop offset="100%" stop-color="${dark}"/>
+      </radialGradient>
+      <mask id="discHole">
+        <rect width="512" height="512" fill="white"/>
+        <circle cx="256" cy="256" r="40" fill="black"/>
+      </mask>
+    </defs>
+    <g mask="url(#discHole)">
+      <circle cx="256" cy="256" r="252" fill="url(#discBg)"/>
+      <circle cx="256" cy="256" r="236" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
+      <circle cx="256" cy="256" r="186" fill="none" stroke="${dark}" stroke-opacity="0.35" stroke-width="28"/>
+      <path d="M 256 4 A 252 252 0 0 1 508 256 L 256 256 Z" fill="rgba(255,255,255,0.12)"/>
+      <path d="M 256 508 A 252 252 0 0 1 4 256 L 256 256 Z" fill="rgba(0,0,0,0.22)"/>
+      <circle cx="256" cy="256" r="102" fill="${dark}" fill-opacity="0.65" stroke="${accent}" stroke-opacity="0.6" stroke-width="2"/>
+      <circle cx="256" cy="256" r="68" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/>
+    </g>
+  </svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
 const NOW_SECONDS = Math.floor(Date.now() / 1000);
 const SECONDS_PER_DAY = 86400;
 
-export const DEMO_ALBUMS: Album[] = DEMO_SEEDS.map((seed) => {
+export const DEMO_ALBUMS: Album[] = DEMO_SEEDS.map((seed, index) => {
   const dataUrl = createDemoArtworkDataUrl(seed);
+  // Provide authentic circular DISCART on even-indexed demo albums so both DISCART and procedural fallbacks can be previewed
+  const hasDemoDiscArt = index % 2 === 0;
+  const discArtUrl = hasDemoDiscArt ? createDemoDiscArtDataUrl(seed) : null;
+  const images = [
+    {
+      type: ImageType.THUMB,
+      path: dataUrl,
+      provider: "builtin",
+      remotely_accessible: true,
+      proxy_id: null,
+    },
+    ...(discArtUrl
+      ? [
+          {
+            type: ImageType.DISCART,
+            path: discArtUrl,
+            provider: "builtin",
+            remotely_accessible: true,
+            proxy_id: null,
+          },
+        ]
+      : []),
+  ];
+
   return {
     item_id: seed.id,
     provider: "library",
@@ -425,23 +476,9 @@ export const DEMO_ALBUMS: Album[] = DEMO_SEEDS.map((seed) => {
     year: seed.year,
     album_type: AlbumType.ALBUM,
     timestamp_added: NOW_SECONDS - seed.addedDaysAgo * SECONDS_PER_DAY,
-    image: {
-      type: ImageType.THUMB,
-      path: dataUrl,
-      provider: "builtin",
-      remotely_accessible: true,
-      proxy_id: null,
-    },
+    image: images[0],
     metadata: {
-      images: [
-        {
-          type: ImageType.THUMB,
-          path: dataUrl,
-          provider: "builtin",
-          remotely_accessible: true,
-          proxy_id: null,
-        },
-      ],
+      images,
     },
     artists: [
       {
