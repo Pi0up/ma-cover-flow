@@ -1,41 +1,40 @@
-# Upstream Integration Guide (`music-assistant/frontend`)
+# Upstream Integration Guide (`music-assistant/server` + `music-assistant/frontend`)
 
-`ma-cover-flow` is structured so that its Cover Flow feature can be adopted directly into [`music-assistant/frontend`](https://github.com/music-assistant/frontend) via a clean, single-purpose Pull Request with minimal diff outside the new module.
+`ma-cover-flow` is designed to ship as a native **Music Assistant Plugin** following the exact two-repository pattern used by official UI plugins such as **Party** (`party`) and **MilkDrop Visualizer** (`milkdrop_visualizer`).
 
-## Architectural Alignment
+## Upstream Fork Branches (PR-Ready)
 
-| Convention (`music-assistant/frontend`) | Status in `ma-cover-flow` |
-| --- | --- |
-| Vue 3 `<script setup lang="ts">` + strict TS (zero `any`) | Enforced via `vue-tsc` + ESLint |
-| Tailwind CSS v4 + `cn()` + `@lucide/vue` (no Vuetify) | Enforced across all components |
-| `vue-sonner` `toast.success` / `toast.error` on all user actions | Implemented in library & player actions |
-| `vue-i18n` with `src/translations/en.json` as source of truth | `coverflow.*` namespace isolated |
-| Pure helpers in `src/helpers/coverflow/` with colocated `*.test.ts` | 4 helpers + 16 unit tests |
-| Shared stateful logic in `src/composables/coverflow/` | 5 focused composables |
-| Components kept under ~300 lines | All 6 components + view under budget |
-| `oxlint --deny-warnings` + `eslint --max-warnings=0` + `prettier` | Identical configuration |
-| Lazy-loaded route (`/flow`) so Three.js never bloats main bundle | Dynamic `import()` + `vendor-three` chunk |
+| Repository | Fork & Branch | What It Adds |
+| --- | --- | --- |
+| `music-assistant/server` | [`Pi0up/server`](https://github.com/Pi0up/server) → `feat/cover-flow-plugin` | Native `cover_flow` `PluginProvider` (`music_assistant/providers/cover_flow/`), `manifest.json` (`type: "plugin"`, `provides: ["visualizer"]`), server-wide default config entries in *Settings → Plugins → Cover Flow*, `cover_flow/config` API command, SVG icons, `strings.json`, and `pytest` unit tests. |
+| `music-assistant/frontend` | [`Pi0up/frontend`](https://github.com/Pi0up/frontend) → `feat/cover-flow-plugin` | Sidebar **Plugins** entry (`getMenuItems.ts` guarded by `store.enabledPlugins.has("cover_flow")`), lazy-loaded frameless routes `/cover-flow` & `/cover-flow/settings` (`router.ts`), discreet **Albums** toolbar shortcut (`LibraryAlbums.vue`), native `api` / `store` / `userPreferences` wiring, isolated lazy `three` chunk (`vite.config.ts`), and `en.json` / `fr.json` translations. |
 
-## Drop-In Integration Steps
+## Live Testing on an Existing Music Assistant Docker Instance
 
-1. **Add dependency** in `music-assistant/frontend/package.json`:
-   - `three` (and `@types/three` in `devDependencies`).
-2. **Copy Cover Flow modules directly** (zero standalone wrapper coupling):
-   - `src/helpers/coverflow/*`
-   - `src/composables/coverflow/*`
-   - `src/components/coverflow/*`
-   - `src/views/CoverFlowView.vue`
-3. **Wire existing MA singletons**:
-   - `useCoverFlowLibrary.ts`, `useCoverFlowScene.ts`, `useFollowPlayback.ts`, and `CoverFlowNowPlayingPill.vue` already target the exact method names and shapes of MA's `api` (`getLibraryAlbums`, `getLibraryAlbumsCount`, `getAlbumTracks`, `playMedia`, `queueCommandPlayPause`, `queueCommandNext`, `queueCommandShuffle`, `playerCommandVolumeSet`, `playerCommandVolumeMute`) and `store` (`activePlayer`, `activePlayerQueue`, `mobileLayout`).
-   - Replace `src/helpers/coverflow/imageUrl.ts` calls with MA's built-in `getMediaItemImageUrl` if desired.
-   - Replace the player switcher popover in `CoverFlowNowPlayingPill.vue` with MA's `eventbus.emit("showPlayers")` / `store.showPlayersMenu` if preferred.
-4. **Register route** in `src/plugins/router.ts`:
-   ```ts
-   {
-     path: "/flow",
-     name: "coverflow",
-     component: () => import("@/views/CoverFlowView.vue"),
-   }
+Before opening upstream Pull Requests, you can test the full integrated plugin (*Settings → Plugins → Cover Flow* + sidebar **Plugins → Cover Flow**) on your own Music Assistant Docker container without touching your `/data` volume:
+
+1. **Prepare the Docker overlay build context** (bundles the Python plugin + compiled `music_assistant_frontend` build):
+   ```bash
+   ./scripts/build-ma-overlay.sh
    ```
-5. **Add entry button** in `LibraryAlbums.vue` toolbar linking to `{ name: "coverflow" }`.
-6. **Merge `coverflow` keys** from `src/translations/en.json` into `music-assistant/frontend/src/translations/en.json` (other locales sync automatically via Lokalise).
+2. **Build the overlay image** on your Docker host (matching your running tag, e.g. `beta` or `latest`):
+   ```bash
+   docker build --build-arg MA_IMAGE_TAG=beta \
+     -t ma-server-cover-flow:beta \
+     dist/ma-overlay-context
+   ```
+3. **Start Music Assistant with the overlay Compose override**:
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.ma-overlay.yml up -d
+   ```
+4. Open Music Assistant → **Settings → Plugins → Add Plugin → Cover Flow**, enable it, and **Cover Flow** immediately appears under **Plugins** in the sidebar (as well as a discreet icon in the **Albums** toolbar).
+5. **Revert anytime** back to the official image with zero impact on your library or settings:
+   ```bash
+   docker compose up -d
+   ```
+
+## Upstream Submission Checklist
+
+1. Open a short feature proposal in [`music-assistant/discussions`](https://github.com/orgs/music-assistant/discussions/categories/feature-requests-and-ideas) confirming acceptance of the lazy-loaded `three` dependency in `music-assistant/frontend`.
+2. Open the backend PR from `Pi0up/server:feat/cover-flow-plugin` → `music-assistant/server:dev`.
+3. Open the frontend PR from `Pi0up/frontend:feat/cover-flow-plugin` → `music-assistant/frontend:main` linking to the server PR.

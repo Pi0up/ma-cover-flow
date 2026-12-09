@@ -1,0 +1,51 @@
+# Overlay image on top of the official Music Assistant Server image.
+# Injects:
+#   1. The native `cover_flow` PluginProvider into `music_assistant/providers/cover_flow`
+#   2. The built `music_assistant_frontend` bundle with Cover Flow in the Plugins sidebar
+#
+# Build context must contain:
+#   - `cover_flow/` (from Pi0up/server branch feat/cover-flow-plugin)
+#   - `music_assistant_frontend/` (built from Pi0up/frontend branch feat/cover-flow-plugin)
+
+ARG MA_IMAGE_TAG=beta
+FROM ghcr.io/music-assistant/server:${MA_IMAGE_TAG}
+
+COPY cover_flow /tmp/cover_flow_overlay/cover_flow
+COPY music_assistant_frontend /tmp/cover_flow_overlay/music_assistant_frontend
+
+RUN python3 - <<'PY'
+import os
+import shutil
+import music_assistant
+import music_assistant_frontend
+
+server_dir = os.path.dirname(music_assistant.__file__)
+frontend_dir = music_assistant_frontend.where()
+
+target_provider = os.path.join(server_dir, "providers", "cover_flow")
+if os.path.exists(target_provider):
+    shutil.rmtree(target_provider)
+shutil.copytree("/tmp/cover_flow_overlay/cover_flow", target_provider)
+
+# Preserve existing package metadata and replace static frontend assets cleanly
+for entry in os.listdir(frontend_dir):
+    if entry == "__pycache__":
+        continue
+    full = os.path.join(frontend_dir, entry)
+    if os.path.isdir(full):
+        shutil.rmtree(full)
+    else:
+        os.remove(full)
+
+for entry in os.listdir("/tmp/cover_flow_overlay/music_assistant_frontend"):
+    src = os.path.join("/tmp/cover_flow_overlay/music_assistant_frontend", entry)
+    dst = os.path.join(frontend_dir, entry)
+    if os.path.isdir(src):
+        shutil.copytree(src, dst)
+    else:
+        shutil.copy2(src, dst)
+
+shutil.rmtree("/tmp/cover_flow_overlay")
+print(f"Installed cover_flow provider -> {target_provider}")
+print(f"Installed patched frontend -> {frontend_dir}")
+PY

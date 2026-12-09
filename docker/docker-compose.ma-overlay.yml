@@ -1,0 +1,12 @@
+# Drop-in Docker Compose override to test the native Cover Flow plugin on your
+# existing Music Assistant Docker instance without modifying /data.
+#
+# Usage (from the directory containing your Music Assistant docker-compose.yml):
+#   docker compose -f docker-compose.yml -f docker-compose.ma-overlay.yml up -d
+#
+# Revert back to the official Music Assistant image anytime:
+#   docker compose up -d
+
+services:
+  music-assistant-server:
+    image: ma-server-cover-flow:${MA_IMAGE_TAG:-beta}
