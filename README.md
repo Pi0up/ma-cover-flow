@@ -1,0 +1,61 @@
+# ma-cover-flow
+
+An immersive **WebGL 3D Cover Flow** album browser for **[Music Assistant](https://music-assistant.io/)**, built strictly to **`music-assistant/frontend` conventions** (Vue 3, TypeScript, Tailwind CSS v4, `@lucide/vue`, `vue-sonner`, `vue-i18n`, Oxlint, ESLint, Prettier, Vitest) so it can be run standalone today and upstreamed cleanly into Music Assistant.
+
+## Highlights
+
+- **Lazy-loaded Three.js WebGL stage** (`/flow`): zero impact on initial bundle size; virtualized mesh pool (max 17 slots regardless of library size) with LRU GPU texture cache and clean `dispose()` lifecycle.
+- **Cinematic dark aesthetic**: custom WebGL floor-reflection shader, soft dynamic lighting, and slow ambient backdrop glow extracted from the active album cover.
+- **Camera-shift Tracklist Panel**: clicking the centered album smoothly shifts the Three.js camera and slides in a glassmorphism tracklist panel (or mobile bottom sheet) with *Play*, *Shuffle*, *Play Next*, *Add to Queue*, and single-track playback.
+- **Auto-dimming minimal HUD**: quick scrubber with dynamic letter/year marker, sort (*Artist*, *Title*, *Year*, *Recently Added*, *Shuffle*), Favorites filter, instant search (`/`), and **Follow Playback** idle auto-focus.
+- **Floating Now Playing pill**: glassmorphism control bar with live player switcher, Play/Pause, Next, and Volume/Mute.
+- **Graceful fallback & accessibility**: handles `webglcontextlost`, respects `prefers-reduced-motion`, full keyboard navigation, and clean fallback when WebGL is unavailable.
+- **Instant Demo Mode + live Music Assistant WebSocket**: works out of the box with a curated procedural demo library or connects directly to your Music Assistant server (`/ws` + `/imageproxy`).
+
+## Quick Start
+
+```bash
+pnpm install
+pnpm dev
+```
+
+Open `http://localhost:3000`:
+- By default, `/flow` launches immediately with the built-in **Demo Library**.
+- Click **Albums → Connect to Music Assistant** to enter your Music Assistant server URL (e.g. `http://192.168.1.10:8095`) and optional long-lived access token.
+
+## Keyboard Shortcuts (`/flow`)
+
+| Key | Action |
+| --- | --- |
+| `←` / `→` | Previous / Next album |
+| `Home` / `End` | Jump to first / last album |
+| `Enter` | Open / close tracklist panel |
+| `Escape` | Close tracklist panel or search |
+| `/` | Focus album search |
+
+## Development & Quality Checks
+
+Matches `music-assistant/frontend` CI scripts:
+
+```bash
+pnpm typecheck     # vue-tsc --noEmit
+pnpm lint:check    # oxlint --deny-warnings + eslint --max-warnings=0 + prettier --check
+pnpm lint          # auto-fix eslint + format
+pnpm test:run      # vitest (happy-dom)
+pnpm build         # typecheck + production bundle
+```
+
+## Self-Hosting with Docker
+
+```bash
+docker build -t ma-cover-flow .
+docker run -p 8080:80 ma-cover-flow
+```
+
+## Upstreaming to Music Assistant
+
+See [`UPSTREAM_INTEGRATION.md`](./UPSTREAM_INTEGRATION.md) for the drop-in integration checklist targeting `music-assistant/frontend`.
+
+## License
+
+Apache-2.0 — aligned with Music Assistant.
