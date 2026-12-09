@@ -64,7 +64,7 @@ export interface CoverFlowSceneOptions {
 const COVER_SIZE = 2.2;
 const DISC_SIZE = COVER_SIZE * 0.95;
 const REFLECTION_HEIGHT = 1.4;
-const REFLECTION_GAP = 0;
+const REFLECTION_GAP = 0.055;
 const MAX_TEXTURE_CACHE = 48;
 const MAX_PIXEL_RATIO = 2;
 const INSPECT_LERP_SPEED = 7.5;
