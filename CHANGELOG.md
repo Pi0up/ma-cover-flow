@@ -5,6 +5,18 @@ All notable changes to `ma-cover-flow` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.0] - 2026-12-09
+
+### Added
+- **Auto Vinyl / CD detection (`discMode: "auto"`, new default)** in `/settings` (`Auto` / `Vinyl` / `CD` / `Off`) powered by a deterministic heuristic (`resolveDiscType` in `src/helpers/coverflow/disc.ts`):
+  1. Explicit edition/path cues (`album.version`, `track.disc_subtitle`, `provider_mappings[].item_id`/`details` matching Vinyl/LP/Side A vs CD/SACD/SHM-CD).
+  2. Historical release era (`year < 1983` → Vinyl; `1986–2008` → CD).
+  3. Single-disc duration (`> 52 min` on disc 1 → CD).
+  4. Music Assistant `DISCART` presence (without explicit vinyl tag → CD).
+  5. Fallback → Vinyl.
+- Added `ProviderMapping` and `metadata.release_date` fields to `src/plugins/api/interfaces.ts` matching `music-assistant/frontend`.
+- Added unit tests covering all `Auto` detection tiers (`disc.test.ts`, 35 passing tests total).
+
 ## [0.7.3] - 2026-12-09
 
 ### Fixed
