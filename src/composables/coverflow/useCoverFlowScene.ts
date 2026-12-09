@@ -38,7 +38,9 @@ import { activePlayer, activePlayerQueue } from "@/plugins/store";
 
 interface CoverSlot {
   group: THREE.Group;
-  coverMesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
+  coverMesh: THREE.Mesh<THREE.BoxGeometry, THREE.ShaderMaterial[]>;
+  coverMaterial: THREE.ShaderMaterial;
+  spineMaterial: THREE.ShaderMaterial;
   reflectionMesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   albumIndex: number;
   albumUri: string;
@@ -63,6 +65,7 @@ export interface CoverFlowSceneOptions {
 }
 
 const COVER_SIZE = 2.2;
+const COVER_THICKNESS = 0.055;
 const DISC_SIZE = COVER_SIZE * 0.95;
 const REFLECTION_HEIGHT = 1.4;
 const REFLECTION_GAP = 0.055;
@@ -132,6 +135,26 @@ const COVER_FRAGMENT_SHADER = `
     float border = (1.0 - smoothstep(0.0, 0.008, edgeDist)) * 0.08 * uBrightness;
     color += vec3(border);
 
+    gl_FragColor = vec4(color, 1.0);
+  }
+`;
+
+/**
+ * Matte cardstock shader for the 3D sleeve edges (spine, top, bottom, right edge, back),
+ * subtly tinted by the album artwork and chamfered toward the cover seams.
+ */
+const SPINE_FRAGMENT_SHADER = `
+  uniform sampler2D uMap;
+  uniform float uBrightness;
+  uniform vec3 uRimColor;
+  varying vec2 vUv;
+
+  void main() {
+    vec3 edgeSample = texture2D(uMap, vec2(0.03, clamp(vUv.y, 0.04, 0.96))).rgb;
+    float bevel = 0.78 + 0.22 * sin(vUv.x * 3.14159265);
+    vec3 base = mix(vec3(0.06, 0.065, 0.075), edgeSample, 0.42) * bevel * uBrightness;
+    float edgeHighlight = (1.0 - smoothstep(0.0, 0.14, min(vUv.x, 1.0 - vUv.x))) * 0.07 * uBrightness;
+    vec3 color = base + uRimColor * (0.06 * uBrightness) + vec3(edgeHighlight);
     gl_FragColor = vec4(color, 1.0);
   }
 `;
@@ -215,7 +238,7 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
   let rafId: number | null = null;
   let lastFrameTime = 0;
 
-  let coverGeometry: THREE.PlaneGeometry | null = null;
+  let coverGeometry: THREE.BoxGeometry | null = null;
   let reflectionGeometry: THREE.PlaneGeometry | null = null;
   let discGeometry: THREE.PlaneGeometry | null = null;
   let discReflectionGeometry: THREE.PlaneGeometry | null = null;
@@ -271,7 +294,8 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
   function applyTextureToMatchingSlots(albumUri: string, texture: THREE.Texture): void {
     for (const slot of slots) {
       if (slot.albumUri === albumUri) {
-        slot.coverMesh.material.uniforms.uMap.value = texture;
+        slot.coverMaterial.uniforms.uMap.value = texture;
+        slot.spineMaterial.uniforms.uMap.value = texture;
         slot.reflectionMesh.material.uniforms.uMap.value = texture;
       }
     }
@@ -397,7 +421,26 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
         depthWrite: true,
       });
 
-      const coverMesh = new THREE.Mesh(coverGeometry, coverMaterial);
+      const spineMaterial = new THREE.ShaderMaterial({
+        uniforms: {
+          uMap: { value: placeholderTexture },
+          uBrightness: { value: 1 },
+          uRimColor: { value: sharedRimColor },
+        },
+        vertexShader: SHARED_VERTEX_SHADER,
+        fragmentShader: SPINE_FRAGMENT_SHADER,
+        transparent: false,
+        depthWrite: true,
+      });
+
+      const coverMesh = new THREE.Mesh(coverGeometry, [
+        spineMaterial,
+        spineMaterial,
+        spineMaterial,
+        spineMaterial,
+        coverMaterial,
+        spineMaterial,
+      ]);
       coverMesh.position.set(0, 0, 0);
 
       const reflectionMaterial = new THREE.ShaderMaterial({
@@ -422,6 +465,8 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
       slots.push({
         group,
         coverMesh,
+        coverMaterial,
+        spineMaterial,
         reflectionMesh,
         albumIndex: -1,
         albumUri: "",
@@ -647,7 +692,8 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
       if (slot.albumUri !== album.uri) {
         slot.albumUri = album.uri;
         const texture = requestCoverTexture(album);
-        slot.coverMesh.material.uniforms.uMap.value = texture;
+        slot.coverMaterial.uniforms.uMap.value = texture;
+        slot.spineMaterial.uniforms.uMap.value = texture;
         slot.reflectionMesh.material.uniforms.uMap.value = texture;
       }
 
@@ -656,8 +702,9 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
       slot.group.rotation.set(0, transform.rotationY, 0);
       slot.group.scale.setScalar(transform.scale);
 
-      slot.coverMesh.material.uniforms.uBrightness.value = transform.brightness;
-      slot.coverMesh.material.uniforms.uBlur.value = transform.blur;
+      slot.coverMaterial.uniforms.uBrightness.value = transform.brightness;
+      slot.spineMaterial.uniforms.uBrightness.value = transform.brightness;
+      slot.coverMaterial.uniforms.uBlur.value = transform.blur;
       slot.reflectionMesh.material.uniforms.uOpacity.value = transform.reflectionOpacity;
       slot.reflectionMesh.material.uniforms.uBlur.value = transform.blur;
       slot.coverMesh.userData.albumIndex = idx;
@@ -720,11 +767,12 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
         discGroup.rotation.set(0, ownerTransform.rotationY, 0);
         discGroup.scale.setScalar(ownerTransform.scale);
 
-        discMesh.position.set(localSlideX, 0, -0.045);
+        const discZOffset = -(COVER_THICKNESS / 2 + 0.035);
+        discMesh.position.set(localSlideX, 0, discZOffset);
         discReflectionMesh.position.set(
           localSlideX,
           -(COVER_SIZE / 2 + REFLECTION_HEIGHT / 2 + REFLECTION_GAP),
-          -0.045,
+          discZOffset,
         );
 
         const realismVal = settings.discSpinStyle === "realistic" ? 1 : 0;
@@ -817,7 +865,7 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
       }),
     );
 
-    coverGeometry = new THREE.PlaneGeometry(COVER_SIZE, COVER_SIZE);
+    coverGeometry = new THREE.BoxGeometry(COVER_SIZE, COVER_SIZE, COVER_THICKNESS);
     reflectionGeometry = new THREE.PlaneGeometry(COVER_SIZE, REFLECTION_HEIGHT);
     discGeometry = new THREE.PlaneGeometry(DISC_SIZE, DISC_SIZE);
     discReflectionGeometry = new THREE.PlaneGeometry(DISC_SIZE, REFLECTION_HEIGHT);
@@ -861,7 +909,8 @@ export function useCoverFlowScene(options: CoverFlowSceneOptions) {
     resizeObserver = null;
 
     for (const slot of slots) {
-      slot.coverMesh.material.dispose();
+      slot.coverMaterial.dispose();
+      slot.spineMaterial.dispose();
       slot.reflectionMesh.material.dispose();
     }
     slots.length = 0;

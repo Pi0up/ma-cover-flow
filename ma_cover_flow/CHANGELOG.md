@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.11
+
+- Reworked the cover transition curve into a continuous C1 cubic Hermite spline (`layout.ts`) with smoother snap damping (`useCoverFlowPhysics.ts`) so sleeves stay closer together without stalling, jerking, or overlapping.
+- Upgraded cover geometry to 3D sleeves with realistic thickness (`0.055` unit `BoxGeometry`) and a subtle artwork-tinted spine shader (`SPINE_FRAGMENT_SHADER`).
+
 ## 0.10.10
 
 - Moved active album metadata (album title, artist/year, playing track in standby, and compact Play / Tracklist icon buttons) into the center of the fixed top app bar (`CoverFlowHudTop.vue`), freeing the entire 3D stage below for unobstructed cover browsing.

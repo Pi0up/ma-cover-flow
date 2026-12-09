@@ -7,7 +7,7 @@ export interface CoverFlowPhysicsOptions {
 }
 
 const FRICTION_PER_SECOND = 6.2;
-const SNAP_STIFFNESS = 14;
+const SNAP_STIFFNESS = 10;
 const MIN_SNAP_VELOCITY = 0.08;
 const MAX_VELOCITY = 28;
 const WHEEL_SENSITIVITY = 0.0032;

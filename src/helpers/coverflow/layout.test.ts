@@ -134,6 +134,11 @@ describe("coverflow layout helper", () => {
         }
       }
     }
+
+    // Also keep mid-transition spacing tight and smoothly monotonic in default balanced mode
+    const mid = computeCoverTransform(0.5);
+    expect(mid.x).toBeGreaterThan(0.75);
+    expect(mid.x).toBeLessThan(0.96);
   });
 
   it("centers cover (or combined cover and protruding disc) in the available left inspect area", () => {

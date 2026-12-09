@@ -121,14 +121,12 @@ export function computeCoverTransform(
     };
   }
 
-  // Smooth blend for optical/scale properties between center (|delta| = 0) and side stack (|delta| >= 1)
+  // Smooth C1 cubic Hermite X curve & ease-out rotation so adjacent sleeves glide tightly together
+  // with continuous velocity across |delta| = 1 and zero 3D overlap (including 0.055 sleeve thickness)
   const sideFactor = smoothstep(0, 1, absDelta);
   const unitDelta = Math.min(1, absDelta);
-  // Concave X separation + earlier rotation/depth transition prevents neighboring covers from clipping
-  // through each other during slow scrolling between adjacent albums
-  const xFactor = Math.sin(unitDelta * Math.PI * 0.5);
-  const rotFactor = smoothstep(0, 0.72, absDelta);
-  const zFactor = smoothstep(0, 0.85, absDelta);
+  const rotFactor = 1 - Math.pow(1 - unitDelta, 3);
+  const zFactor = sideFactor;
   const extraSteps = Math.max(0, absDelta - 1);
 
   const inspectClamped = clamp(inspectProgress, 0, 1);
@@ -148,10 +146,23 @@ export function computeCoverTransform(
   const scale =
     config.centerScale * (1 - sideFactor) + config.sideScale * sideFactor + standbyHeroLift;
 
-  const transitionArc = Math.sin(unitDelta * Math.PI);
-  const minSafeX = (1.1 * scale * Math.cos(Math.abs(rotationY)) + 0.05) * transitionArc;
-  const baseX = xFactor * config.centerOffset + extraSteps * config.sideSpacing + spreadBoost;
-  const x = sign * Math.max(baseX, minSafeX);
+  const centerOff = config.centerOffset;
+  const sideSpace = config.sideSpacing;
+  const midRot = config.sideAngleRad * 0.875;
+  const midScale = (config.centerScale + config.sideScale) * 0.5;
+  const minMidX = (1.1 * Math.cos(midRot) + 0.0275 * Math.sin(midRot)) * midScale + 0.03;
+  const requiredV0 = sideSpace + 8 * Math.max(0, minMidX - 0.5 * centerOff);
+  const v0 = clamp(
+    Math.max(centerOff * 1.08, requiredV0),
+    sideSpace,
+    Math.max(sideSpace, 3 * centerOff - sideSpace),
+  );
+  const u2 = unitDelta * unitDelta;
+  const u3 = u2 * unitDelta;
+  const hermiteX =
+    (u3 - 2 * u2 + unitDelta) * v0 + (-2 * u3 + 3 * u2) * centerOff + (u3 - u2) * sideSpace;
+
+  const x = sign * (hermiteX + extraSteps * sideSpace + spreadBoost);
   const z =
     config.centerZ * (1 - zFactor) + config.sideDepth * zFactor - extraSteps * 0.08 + depthPush;
 

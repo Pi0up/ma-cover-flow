@@ -5,6 +5,13 @@ All notable changes to `ma-cover-flow` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.11] - 2026-12-09
+
+### Changed
+- Reworked cover transition kinematics (`computeCoverTransform` in `layout.ts`) to use a continuous C1 cubic Hermite spline matching `sideSpacing` velocity at `|delta| = 1` with cubic ease-out rotation, keeping sleeves tightly spaced and silky smooth without mid-transition stalls or jerks.
+- Softened `SNAP_STIFFNESS` (`14` → `10` in `useCoverFlowPhysics.ts`) for smoother step glides between albums.
+- Added realistic 3D sleeve thickness (`COVER_THICKNESS = 0.055`, `BoxGeometry` with a dedicated cardstock/bevel `SPINE_FRAGMENT_SHADER` in `useCoverFlowScene.ts`) and verified non-intersection across all density/tilt presets in `layout.test.ts`.
+
 ## [0.10.10] - 2026-12-09
 
 ### Changed
