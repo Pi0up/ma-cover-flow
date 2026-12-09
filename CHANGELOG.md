@@ -5,6 +5,11 @@ All notable changes to `ma-cover-flow` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.1] - 2026-12-09
+
+### Changed
+- Styled the fallback Compact Disc surface (when no `DISCART` artwork exists) with a solid satin color extracted directly from the playing album's cover (`uDiscColor` via `deriveDiscSurfaceColor` in `src/helpers/coverflow/color.ts` and `src/helpers/coverflow/discShaders.ts`), preserving the clear polycarbonate hub, metallic mirror stacking ring, studio specular sheen, and crisp outer bevel — independent of the ambient glow setting or standby dimming.
+
 ## [0.10.0] - 2026-12-09
 
 ### Added

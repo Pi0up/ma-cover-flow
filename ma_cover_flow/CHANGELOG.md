@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.1
+
+- Styled the fallback CD surface (when no `DISCART` artwork exists) with a clean solid satin color extracted from the album cover, framed by the metallic polycarbonate mirror ring and outer rim.
+
 ## 0.10.0
 
 - Added Fullscreen mode toggle button in the top HUD and keyboard shortcut (`F`) with graceful fallback feedback.
