@@ -5,6 +5,12 @@ All notable changes to `ma-cover-flow` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.1] - 2026-12-09
+
+### Changed
+- Redesigned the bottom library position scrubber (`CoverFlowScrubber.vue`) into a whisper-thin 1px hairline track with a subtle precision capsule indicator (removing the chunky round thumb and solid fill), with the dynamic A–Z / year marker pill tracking the capsule position while scrubbing.
+- Added component unit test for `CoverFlowScrubber.vue` (28 passing tests total).
+
 ## [0.5.0] - 2026-12-09
 
 ### Added
