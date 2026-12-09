@@ -245,12 +245,32 @@ export const DISC_REFLECTION_FRAGMENT_SHADER = `
     float sleeveOccMask = smoothstep(uClipLeftUv - 0.003, uClipLeftUv + 0.003, vUv.x);
     if (sleeveOccMask <= 0.004) discard;
 
-    vec2 sampleUv = vec2(vUv.x, 1.0 - (1.0 - vUv.y) * 0.64);
-    vec4 disc = evaluateDisc(sampleUv, uMode, uRotation, uHasDiscArt, uRimColor, uDiscColor, uRealism, uSpinBlur);
-    float fade = pow(clamp(vUv.y, 0.0, 1.0), 1.95);
-    float contactShadow = mix(0.65, 1.0, smoothstep(uClipLeftUv, uClipLeftUv + 0.045, vUv.x));
-    float alpha = disc.a * sleeveOccMask * fade * uOpacity;
-    if (alpha <= 0.004) discard;
-    gl_FragColor = vec4(disc.rgb * 0.82 * contactShadow, alpha);
+    // True vertical mirror across the cover bottom edge (y = -COVER_SIZE / 2)
+    vec2 mirrorUv = vec2(vUv.x, (1.0 - vUv.y) * 0.6699 - 0.0263);
+
+    // Soft frosted-floor blur matching the album cover reflection without dark edge fringing
+    float rBlur = 0.016 + (1.0 - vUv.y) * 0.016;
+    float d = rBlur * 0.7071;
+
+    vec4 s0 = evaluateDisc(mirrorUv, uMode, uRotation, uHasDiscArt, uRimColor, uDiscColor, uRealism, uSpinBlur);
+    vec4 s1 = evaluateDisc(mirrorUv + vec2(d, d), uMode, uRotation, uHasDiscArt, uRimColor, uDiscColor, uRealism, uSpinBlur);
+    vec4 s2 = evaluateDisc(mirrorUv + vec2(-d, d), uMode, uRotation, uHasDiscArt, uRimColor, uDiscColor, uRealism, uSpinBlur);
+    vec4 s3 = evaluateDisc(mirrorUv + vec2(d, -d), uMode, uRotation, uHasDiscArt, uRimColor, uDiscColor, uRealism, uSpinBlur);
+    vec4 s4 = evaluateDisc(mirrorUv + vec2(-d, -d), uMode, uRotation, uHasDiscArt, uRimColor, uDiscColor, uRealism, uSpinBlur);
+
+    vec3 premulRgb =
+      s0.rgb * s0.a * 0.36 +
+      (s1.rgb * s1.a + s2.rgb * s2.a + s3.rgb * s3.a + s4.rgb * s4.a) * 0.16;
+    float blurredAlpha = s0.a * 0.36 + (s1.a + s2.a + s3.a + s4.a) * 0.16;
+    if (blurredAlpha <= 0.004) discard;
+    vec3 discRgb = premulRgb / blurredAlpha;
+
+    // Subdued shadowless floor reflection matching the album sleeve reflection
+    float fade = pow(clamp(vUv.y, 0.0, 1.0), 2.25) * 0.72;
+    float lightEnergy = max(discRgb.r, max(discRgb.g, discRgb.b));
+    float shadowlessMask = smoothstep(0.02, 0.24, lightEnergy);
+    float alpha = blurredAlpha * sleeveOccMask * fade * uOpacity * shadowlessMask;
+    if (alpha <= 0.003) discard;
+    gl_FragColor = vec4(discRgb * 0.48, alpha);
   }
 `;

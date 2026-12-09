@@ -64,7 +64,7 @@ export interface CoverFlowSceneOptions {
 const COVER_SIZE = 2.2;
 const DISC_SIZE = COVER_SIZE * 0.95;
 const REFLECTION_HEIGHT = 1.4;
-const REFLECTION_GAP = 0.03;
+const REFLECTION_GAP = 0;
 const MAX_TEXTURE_CACHE = 48;
 const MAX_PIXEL_RATIO = 2;
 const INSPECT_LERP_SPEED = 7.5;
@@ -142,25 +142,46 @@ const REFLECTION_FRAGMENT_SHADER = `
   uniform float uBlur;
   varying vec2 vUv;
 
-  vec4 sampleSoft(sampler2D tex, vec2 uv, float blurAmount) {
-    float r = 0.008 + blurAmount * 0.026;
-    vec4 acc = texture2D(tex, uv) * 0.36;
-    acc += texture2D(tex, clamp(uv + vec2(r, 0.0), 0.002, 0.998)) * 0.16;
-    acc += texture2D(tex, clamp(uv + vec2(-r, 0.0), 0.002, 0.998)) * 0.16;
-    acc += texture2D(tex, clamp(uv + vec2(0.0, r), 0.002, 0.998)) * 0.16;
-    acc += texture2D(tex, clamp(uv + vec2(0.0, -r), 0.002, 0.998)) * 0.16;
+  vec4 sampleFloorBlur(sampler2D tex, vec2 uv, float blurRadius) {
+    float r1 = blurRadius * 0.55;
+    float r2 = blurRadius;
+    float d1 = r1 * 0.7071;
+    float d2 = r2 * 0.7071;
+
+    vec4 acc = texture2D(tex, clamp(uv, 0.002, 0.998)) * 0.16;
+    acc += texture2D(tex, clamp(uv + vec2(r1, 0.0), 0.002, 0.998)) * 0.09;
+    acc += texture2D(tex, clamp(uv + vec2(-r1, 0.0), 0.002, 0.998)) * 0.09;
+    acc += texture2D(tex, clamp(uv + vec2(0.0, r1), 0.002, 0.998)) * 0.09;
+    acc += texture2D(tex, clamp(uv + vec2(0.0, -r1), 0.002, 0.998)) * 0.09;
+
+    acc += texture2D(tex, clamp(uv + vec2(d1, d1), 0.002, 0.998)) * 0.07;
+    acc += texture2D(tex, clamp(uv + vec2(-d1, d1), 0.002, 0.998)) * 0.07;
+    acc += texture2D(tex, clamp(uv + vec2(d1, -d1), 0.002, 0.998)) * 0.07;
+    acc += texture2D(tex, clamp(uv + vec2(-d1, -d1), 0.002, 0.998)) * 0.07;
+
+    acc += texture2D(tex, clamp(uv + vec2(d2, d2), 0.002, 0.998)) * 0.05;
+    acc += texture2D(tex, clamp(uv + vec2(-d2, d2), 0.002, 0.998)) * 0.05;
+    acc += texture2D(tex, clamp(uv + vec2(d2, -d2), 0.002, 0.998)) * 0.05;
+    acc += texture2D(tex, clamp(uv + vec2(-d2, -d2), 0.002, 0.998)) * 0.05;
     return acc;
   }
 
   void main() {
-    // Flip vertically and sample bottom portion of the album cover
-    vec2 sampleUv = vec2(vUv.x, 1.0 - (1.0 - vUv.y) * 0.64);
-    vec4 tex = sampleSoft(uMap, sampleUv, uBlur);
+    // True vertical mirror: top of reflection (vUv.y = 1) samples cover bottom edge (uv.y = 0)
+    // and travels upward into the cover (REFLECTION_HEIGHT / COVER_SIZE = 1.4 / 2.2 = 0.6364)
+    vec2 sampleUv = vec2(vUv.x, (1.0 - vUv.y) * 0.6364);
 
-    // Smooth cinema floor fade (strongest near cover bottom edge, fading softly to 0)
-    float fade = pow(clamp(vUv.y, 0.0, 1.0), 1.95);
-    float alpha = fade * uOpacity * tex.a;
-    gl_FragColor = vec4(tex.rgb * 0.85, alpha);
+    // Progressive frosted-floor blur that softens further away from the sleeve
+    float floorBlur = 0.022 + (1.0 - vUv.y) * 0.022 + uBlur * 0.026;
+    vec4 tex = sampleFloorBlur(uMap, sampleUv, floorBlur);
+
+    // Subdued floor reflection without any dark drop shadow over the ambient backdrop
+    float fade = pow(clamp(vUv.y, 0.0, 1.0), 2.25) * 0.72;
+    float lightEnergy = max(tex.r, max(tex.g, tex.b));
+    float shadowlessMask = smoothstep(0.02, 0.24, lightEnergy);
+    float alpha = fade * uOpacity * tex.a * shadowlessMask;
+    if (alpha <= 0.003) discard;
+    gl_FragColor = vec4(tex.rgb * 0.48, alpha);
   }
 `;
 
