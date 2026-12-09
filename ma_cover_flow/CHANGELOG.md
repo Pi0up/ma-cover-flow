@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.7
+
+- Centered the 3D WebGL cover line vertically on the stage (`BASE_CAMERA_Y = 0`, `BASE_CAMERA_Z = 6.5`, neutral look-at Y).
+- Moved the album caption (track title, album, artist/year, and Play / Show tracks actions) into the dark upper space above the centered cover so text and buttons stay legible over bright or white album covers.
+
 ## 0.10.6
 
 - Replaced abrupt CSS `radial-gradient` swaps with smooth frame-interpolated exponential RGB crossfades (`useCoverFlowAmbient.ts`), holding the active ambient color while incoming album covers load so the cinema backdrop glides organically between colors without snapping or flashing.

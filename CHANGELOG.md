@@ -5,6 +5,12 @@ All notable changes to `ma-cover-flow` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.7] - 2026-12-09
+
+### Changed
+- Centered the 3D cover line vertically on the screen (`BASE_CAMERA_Y = 0`, `BASE_CAMERA_Z = 6.5`, `lookAt` Y `0` in `useCoverFlowScene.ts`) for balanced breathing room above and below in both browsing and standby modes.
+- Moved `CoverFlowAlbumCaption.vue` to the upper area above the centered cover (`top-12 sm:top-14` normal / `top-8 sm:top-10` standby, `mt-2.5` actions) so album metadata and buttons stay legible regardless of cover brightness.
+
 ## [0.10.6] - 2026-12-09
 
 ### Fixed
