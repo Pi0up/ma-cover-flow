@@ -1,0 +1,89 @@
+{
+  "albums": {
+    "title": "Albums",
+    "subtitle": "Music Assistant Library",
+    "open_cover_flow": "Immersive Flow",
+    "connect_server": "Connect to Music Assistant",
+    "disconnect": "Disconnect",
+    "demo_mode": "Demo Library",
+    "connected_to": "Connected to {url}",
+    "server_url_label": "Music Assistant Server URL",
+    "server_url_placeholder": "http://192.168.1.10:8095",
+    "token_label": "Access Token (optional for local / required for auth)",
+    "token_placeholder": "Long-lived access token",
+    "connect_action": "Connect",
+    "use_demo": "Launch with Demo Library",
+    "connecting": "Connecting...",
+    "empty_library": "No albums found in this library.",
+    "count": "{count} albums"
+  },
+  "coverflow": {
+    "title": "Cover Flow",
+    "back_to_albums": "Back to Albums",
+    "search_placeholder": "Filter albums or artists...",
+    "search_toggle": "Search albums",
+    "clear_search": "Clear search",
+    "favorites_only": "Favorites only",
+    "follow_playback": "Follow playback",
+    "follow_playback_on": "Auto-follow playback enabled",
+    "follow_playback_off": "Auto-follow playback disabled",
+    "sort": {
+      "label": "Sort albums",
+      "artist_name": "Artist",
+      "sort_name": "Title",
+      "year": "Year",
+      "timestamp_added": "Recently added",
+      "random": "Shuffle"
+    },
+    "actions": {
+      "play_album": "Play album",
+      "play_now": "Play",
+      "play_next": "Play next",
+      "add_to_queue": "Add to queue",
+      "shuffle_album": "Shuffle",
+      "inspect_album": "Show tracks",
+      "close_panel": "Close tracklist"
+    },
+    "panel": {
+      "tracks_loading": "Loading tracks...",
+      "tracks_empty": "No tracks available for this album.",
+      "track_count": "{count} tracks",
+      "disc_label": "Disc {disc}"
+    },
+    "player": {
+      "no_player": "No active player",
+      "select_player": "Select player",
+      "play_pause": "Play or pause",
+      "next_track": "Next track",
+      "volume": "Volume",
+      "mute": "Toggle mute",
+      "idle": "Ready to play",
+      "switched": "Active player switched to {name}"
+    },
+    "toasts": {
+      "playing_album": "Playing \"{name}\"",
+      "playing_track": "Playing \"{name}\"",
+      "queued_album": "Added \"{name}\" to queue",
+      "play_next_album": "\"{name}\" will play next",
+      "play_failed": "Playback command failed: {error}",
+      "load_albums_failed": "Failed to load albums: {error}",
+      "load_tracks_failed": "Failed to load tracks: {error}",
+      "player_error": "Player command failed: {error}",
+      "connected": "Connected to Music Assistant",
+      "connection_failed": "Could not connect to Music Assistant: {error}"
+    },
+    "fallback": {
+      "webgl_unavailable_title": "WebGL is not available",
+      "webgl_unavailable_description": "Your browser or device could not initialize the 3D WebGL context required for Cover Flow.",
+      "context_lost": "WebGL rendering context was interrupted. Attempting to restore...",
+      "return_to_albums": "Return to standard Albums view"
+    },
+    "empty": {
+      "no_results": "No albums match your current filter.",
+      "reset_filters": "Reset filters"
+    },
+    "scrubber": {
+      "aria_label": "Scroll through albums"
+    }
+  }
+}

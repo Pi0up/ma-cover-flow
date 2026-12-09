@@ -1,0 +1,89 @@
+{
+  "albums": {
+    "title": "Albums",
+    "subtitle": "Bibliothèque Music Assistant",
+    "open_cover_flow": "Mode Flow",
+    "connect_server": "Connecter à Music Assistant",
+    "disconnect": "Déconnecter",
+    "demo_mode": "Bibliothèque Démo",
+    "connected_to": "Connecté à {url}",
+    "server_url_label": "URL du serveur Music Assistant",
+    "server_url_placeholder": "http://192.168.1.10:8095",
+    "token_label": "Jeton d'accès (optionnel en local / requis si authentifié)",
+    "token_placeholder": "Long-lived access token",
+    "connect_action": "Se connecter",
+    "use_demo": "Lancer avec la bibliothèque démo",
+    "connecting": "Connexion...",
+    "empty_library": "Aucun album trouvé dans cette bibliothèque.",
+    "count": "{count} albums"
+  },
+  "coverflow": {
+    "title": "Cover Flow",
+    "back_to_albums": "Retour aux albums",
+    "search_placeholder": "Filtrer par album ou artiste...",
+    "search_toggle": "Rechercher un album",
+    "clear_search": "Effacer la recherche",
+    "favorites_only": "Favoris uniquement",
+    "follow_playback": "Suivre la lecture",
+    "follow_playback_on": "Suivi automatique de la lecture activé",
+    "follow_playback_off": "Suivi automatique de la lecture désactivé",
+    "sort": {
+      "label": "Trier les albums",
+      "artist_name": "Artiste",
+      "sort_name": "Titre",
+      "year": "Année",
+      "timestamp_added": "Récents",
+      "random": "Aléatoire"
+    },
+    "actions": {
+      "play_album": "Lire l'album",
+      "play_now": "Lire",
+      "play_next": "Lire ensuite",
+      "add_to_queue": "File d'attente",
+      "shuffle_album": "Aléatoire",
+      "inspect_album": "Voir les pistes",
+      "close_panel": "Fermer la tracklist"
+    },
+    "panel": {
+      "tracks_loading": "Chargement des pistes...",
+      "tracks_empty": "Aucune piste disponible pour cet album.",
+      "track_count": "{count} pistes",
+      "disc_label": "Disque {disc}"
+    },
+    "player": {
+      "no_player": "Aucun lecteur actif",
+      "select_player": "Choisir un lecteur",
+      "play_pause": "Lecture / Pause",
+      "next_track": "Piste suivante",
+      "volume": "Volume",
+      "mute": "Couper le son",
+      "idle": "Prêt à lire",
+      "switched": "Lecteur actif : {name}"
+    },
+    "toasts": {
+      "playing_album": "Lecture de « {name} »",
+      "playing_track": "Lecture de « {name} »",
+      "queued_album": "« {name} » ajouté à la file d'attente",
+      "play_next_album": "« {name} » sera lu ensuite",
+      "play_failed": "Échec de la lecture : {error}",
+      "load_albums_failed": "Impossible de charger les albums : {error}",
+      "load_tracks_failed": "Impossible de charger les pistes : {error}",
+      "player_error": "Commande lecteur impossible : {error}",
+      "connected": "Connecté à Music Assistant",
+      "connection_failed": "Connexion à Music Assistant impossible : {error}"
+    },
+    "fallback": {
+      "webgl_unavailable_title": "WebGL indisponible",
+      "webgl_unavailable_description": "Votre navigateur ou appareil n'a pas pu initialiser le contexte 3D WebGL requis pour Cover Flow.",
+      "context_lost": "Le contexte WebGL a été interrompu. Tentative de restauration...",
+      "return_to_albums": "Revenir à la vue Albums standard"
+    },
+    "empty": {
+      "no_results": "Aucun album ne correspond aux filtres actuels.",
+      "reset_filters": "Réinitialiser les filtres"
+    },
+    "scrubber": {
+      "aria_label": "Parcourir les albums"
+    }
+  }
+}
