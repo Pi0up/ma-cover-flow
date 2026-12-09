@@ -250,7 +250,7 @@ describe("coverflow layout helper", () => {
 
     expect(yNormal).toBeLessThan(0);
     expect(yStandby).toBeLessThan(0);
-    expect(Math.abs(yNormal)).toBeGreaterThan(Math.abs(yStandby));
+    expect(Math.abs(yStandby)).toBeGreaterThan(Math.abs(yNormal));
   });
 
   it("computes the stage fraction below the hero cover edge cleanly across landscape and portrait", () => {
@@ -271,8 +271,8 @@ describe("coverflow layout helper", () => {
       standbyProgress: 1,
     });
 
-    // At 62% target height and +3.2% upward stage shift: (1 - 0.62) / 2 + 0.032 = 0.222
-    expect(landscapeGap).toBeCloseTo(0.222, 2);
+    // At 62% target height and +7.2% upward stage shift: (1 - 0.62) / 2 + 0.072 = 0.262
+    expect(landscapeGap).toBeCloseTo(0.262, 2);
     expect(portraitGap).toBeGreaterThan(landscapeGap);
     expect(portraitGap).toBeLessThan(0.5);
   });

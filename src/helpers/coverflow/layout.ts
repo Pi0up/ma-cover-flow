@@ -321,15 +321,15 @@ export interface StageCameraYParams {
 
 /**
  * Offsets the camera Y position downward so the 3D cover row sits optically centered between the
- * fixed top app bar and the floating bottom player/scrubber stack (normal mode), and centered
- * across the full viewport height in Ambient Standby once bottom controls fade out.
+ * fixed top app bar and the floating bottom player/scrubber stack (normal mode), and raised
+ * slightly higher in Ambient Standby so the centered standby cartouche breathes cleanly below.
  */
 export function computeStageCameraY(params: StageCameraYParams): number {
   const { cameraZ, centerZ, fovDeg, standbyProgress = 0 } = params;
   const standbyClamped = clamp(standbyProgress, 0, 1);
   const tanHalfFov = Math.tan((fovDeg * Math.PI) / 360);
   const frustumHeight = 2 * Math.max(1, cameraZ - centerZ) * tanHalfFov;
-  const upwardShiftFraction = 0.055 * (1 - standbyClamped) + 0.032 * standbyClamped;
+  const upwardShiftFraction = 0.055 * (1 - standbyClamped) + 0.072 * standbyClamped;
   return -(frustumHeight * upwardShiftFraction);
 }
 
