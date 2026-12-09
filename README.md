@@ -1,6 +1,6 @@
 # ma-cover-flow
 
-<img width="1501" height="948" alt="Capture d’écran 2026-12-09 à 17 59 03" src="https://github.com/user-attachments/assets/bbe150c0-a23f-4a22-a5f6-5009bea4451f" />
+<img width="1506" height="942" alt="Home sccreen of cover flow" src="https://github.com/user-attachments/assets/a903fc5d-7136-4df9-9c22-7ba6e3ccb068" />
 
 
 An immersive **WebGL 3D Cover Flow** album browser for **[Music Assistant](https://music-assistant.io/)**, built strictly to **`music-assistant/frontend` conventions** (Vue 3, TypeScript, Tailwind CSS v4, `@lucide/vue`, `vue-sonner`, `vue-i18n`, Oxlint, ESLint, Prettier, Vitest) so it can be run standalone today and upstreamed cleanly into Music Assistant.
