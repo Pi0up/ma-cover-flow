@@ -42,28 +42,19 @@
       </div>
     </div>
 
-    <!-- Center: Active Album Metadata & Quick Actions (stays legible in the fixed dark app bar) -->
+    <!-- Center: Active Album Metadata & Quick Actions (fades gently in idle/standby while standby cartouche takes over below the cover) -->
     <div
       v-if="album"
       :class="
         cn(
           'flex min-w-0 max-w-[46vw] items-center justify-center gap-2.5 transition-all ease-out sm:max-w-[48vw] lg:max-w-[540px]',
-          captionHidden
-            ? 'pointer-events-none -translate-y-2 opacity-0 duration-300'
+          captionHidden || standby
+            ? 'pointer-events-none -translate-y-2 opacity-0 duration-700'
             : 'pointer-events-auto translate-y-0 opacity-100 duration-500',
         )
       "
     >
       <div class="min-w-0 text-center">
-        <div
-          v-if="standby && playingTrackTitle"
-          class="mb-0.5 flex items-center justify-center gap-1.5"
-        >
-          <Music2 :class="cn('h-3 w-3 shrink-0 text-sky-400', isPlaying && 'animate-pulse')" />
-          <span class="truncate text-[11px] font-medium text-zinc-200">{{
-            playingTrackTitle
-          }}</span>
-        </div>
         <h1 class="truncate text-xs font-semibold tracking-tight text-white sm:text-sm">
           {{ album.name }}
         </h1>
@@ -283,7 +274,6 @@ import {
   ListMusic,
   Maximize2,
   Minimize2,
-  Music2,
   Play,
   Search,
   Settings,
@@ -308,8 +298,6 @@ const props = defineProps<{
   standby: boolean;
   album?: Album;
   captionHidden?: boolean;
-  playingTrackTitle?: string | null;
-  isPlaying?: boolean;
 }>();
 
 const emit = defineEmits<{

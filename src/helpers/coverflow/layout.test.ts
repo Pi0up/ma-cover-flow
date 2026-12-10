@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildLayoutConfigFromSettings,
   computeCoverTransform,
+  computeHeroBottomGapFraction,
   computeInspectCameraFraming,
   computeResponsiveCameraZ,
   computeStageCameraY,
@@ -249,6 +250,30 @@ describe("coverflow layout helper", () => {
 
     expect(yNormal).toBeLessThan(0);
     expect(yStandby).toBeLessThan(0);
-    expect(Math.abs(yNormal)).toBeGreaterThan(Math.abs(yStandby));
+    expect(Math.abs(yStandby)).toBeGreaterThan(Math.abs(yNormal));
+  });
+
+  it("computes the stage fraction below the hero cover edge cleanly across landscape and portrait", () => {
+    const landscapeGap = computeHeroBottomGapFraction({
+      aspect: 16 / 9,
+      fovDeg: 40,
+      centerZ: DEFAULT_LAYOUT_CONFIG.centerZ,
+      centerScale: DEFAULT_LAYOUT_CONFIG.centerScale,
+      coverSize: 2.2,
+      standbyProgress: 1,
+    });
+    const portraitGap = computeHeroBottomGapFraction({
+      aspect: 0.5,
+      fovDeg: 40,
+      centerZ: DEFAULT_LAYOUT_CONFIG.centerZ,
+      centerScale: DEFAULT_LAYOUT_CONFIG.centerScale,
+      coverSize: 2.2,
+      standbyProgress: 1,
+    });
+
+    // At 62% target height and +7.2% upward stage shift: (1 - 0.62) / 2 + 0.072 = 0.262
+    expect(landscapeGap).toBeCloseTo(0.262, 2);
+    expect(portraitGap).toBeGreaterThan(landscapeGap);
+    expect(portraitGap).toBeLessThan(0.5);
   });
 });

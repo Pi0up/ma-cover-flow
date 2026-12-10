@@ -11,7 +11,7 @@ import {
   type ServerInfoMessage,
   type Track,
 } from "@/plugins/api/interfaces";
-import { createDemoPlayers, DEMO_ALBUMS, DEMO_TRACKS_BY_ALBUM } from "@/plugins/api/demoData";
+import type * as DemoDataModule from "@/plugins/api/demoData";
 import { fetchRuntimeConfig, resolveSameOriginBaseUrl } from "@/plugins/runtimeConfig";
 import { activePlayer, setSelectedPlayerId, store } from "@/plugins/store";
 
@@ -63,9 +63,17 @@ export class MusicAssistantApi {
   private messageCounter = 0;
   private pending = new Map<string, PendingCommand>();
   private bootstrapPromise: Promise<void> | null = null;
+  private demoDataModule: typeof DemoDataModule | null = null;
   private demoQueueCursor: Record<string, { albumId: string; trackIndex: number }> = {
-    "demo-living-room": { albumId: DEMO_ALBUMS[0].item_id, trackIndex: 0 },
+    "demo-living-room": { albumId: "demo-01", trackIndex: 0 },
   };
+
+  private async loadDemoData(): Promise<typeof DemoDataModule> {
+    if (!this.demoDataModule) {
+      this.demoDataModule = await import("@/plugins/api/demoData");
+    }
+    return this.demoDataModule;
+  }
 
   /**
    * Auto-connects on startup when running inside the Home Assistant Add-on / Docker proxy,
@@ -101,7 +109,7 @@ export class MusicAssistantApi {
       }
 
       if (store.mode === "disconnected") {
-        this.enableDemoMode();
+        await this.enableDemoMode();
       }
     })();
 
@@ -205,7 +213,7 @@ export class MusicAssistantApi {
     });
   }
 
-  public enableDemoMode(): void {
+  public async enableDemoMode(): Promise<void> {
     this.disconnect();
     this.baseUrl = "";
     store.serverUrl = "";
@@ -216,6 +224,7 @@ export class MusicAssistantApi {
       min_supported_schema_version: 28,
       base_url: "",
     };
+    const { createDemoPlayers } = await this.loadDemoData();
     const { players, queues } = createDemoPlayers();
     store.players = players;
     store.queues = queues;
@@ -279,6 +288,7 @@ export class MusicAssistantApi {
     albumTypes?: Array<AlbumType | string>,
   ): Promise<number> {
     if (store.mode === "demo") {
+      const { DEMO_ALBUMS } = await this.loadDemoData();
       return DEMO_ALBUMS.filter((album) => (!favoriteOnly ? true : album.favorite)).length;
     }
     return this.sendCommand<number>("music/albums/count", {
@@ -298,7 +308,16 @@ export class MusicAssistantApi {
     randomSeed?: number,
   ): Promise<Album[]> {
     if (store.mode === "demo") {
-      return this.queryDemoAlbums(favorite, search, limit, offset, sortField, sortDirection);
+      const { DEMO_ALBUMS } = await this.loadDemoData();
+      return this.queryDemoAlbums(
+        DEMO_ALBUMS,
+        favorite,
+        search,
+        limit,
+        offset,
+        sortField,
+        sortDirection,
+      );
     }
     return this.sendCommand<Album[]>("music/albums/library_items", {
       favorite,
@@ -318,6 +337,7 @@ export class MusicAssistantApi {
     inLibraryOnly = false,
   ): Promise<Track[]> {
     if (store.mode === "demo") {
+      const { DEMO_TRACKS_BY_ALBUM } = await this.loadDemoData();
       return DEMO_TRACKS_BY_ALBUM[itemId] ?? [];
     }
     return this.sendCommand<Track[]>("music/albums/album_tracks", {
@@ -338,7 +358,7 @@ export class MusicAssistantApi {
     }
 
     if (store.mode === "demo") {
-      this.simulateDemoPlay(media, queueId, options.start_item);
+      await this.simulateDemoPlay(media, queueId, options.start_item);
       return;
     }
 
@@ -383,6 +403,7 @@ export class MusicAssistantApi {
 
   public async queueCommandNext(queueId: string): Promise<void> {
     if (store.mode === "demo") {
+      const { DEMO_ALBUMS, DEMO_TRACKS_BY_ALBUM } = await this.loadDemoData();
       const cursor = this.demoQueueCursor[queueId] ?? {
         albumId: DEMO_ALBUMS[0].item_id,
         trackIndex: 0,
@@ -506,6 +527,7 @@ export class MusicAssistantApi {
   }
 
   private queryDemoAlbums(
+    demoAlbums: Album[],
     favorite: boolean | undefined,
     search: string | undefined,
     limit: number,
@@ -513,7 +535,7 @@ export class MusicAssistantApi {
     sortField: SortField,
     sortDirection: SortDirection,
   ): Album[] {
-    let items = [...DEMO_ALBUMS];
+    let items = [...demoAlbums];
     if (favorite) {
       items = items.filter((album) => album.favorite);
     }
@@ -560,11 +582,12 @@ export class MusicAssistantApi {
     return items.slice(offset, offset + limit);
   }
 
-  private simulateDemoPlay(
+  private async simulateDemoPlay(
     media: Album | Track | string | string[],
     queueId: string,
     startItemUri?: string,
-  ): void {
+  ): Promise<void> {
+    const { DEMO_ALBUMS, DEMO_TRACKS_BY_ALBUM } = await this.loadDemoData();
     let album: Album | undefined;
     let track: Track | undefined;
 

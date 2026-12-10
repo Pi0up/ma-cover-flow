@@ -6,6 +6,7 @@ import type { Album } from "@/plugins/api/interfaces";
 const AMBIENT_COLOR_BLEND_SPEED = 1.8;
 const COLOR_SETTLE_EPSILON = 0.45;
 const MAX_FRAME_DT_SECONDS = 0.05;
+const MAX_PALETTE_CACHE = 256;
 
 function colorDistanceMax(a: RgbColor, b: RgbColor): number {
   return Math.max(Math.abs(a.r - b.r), Math.abs(a.g - b.g), Math.abs(a.b - b.b));
@@ -15,7 +16,7 @@ export function useCoverFlowAmbient(
   activeAlbum: Ref<Album | undefined>,
   reducedMotion?: Ref<boolean>,
 ) {
-  const paletteCache = ref<Record<string, RgbColor>>({});
+  const paletteCache = new Map<string, RgbColor>();
   const targetColor = ref<RgbColor>({ ...DEFAULT_AMBIENT_COLOR });
   const displayColor = ref<RgbColor>({ ...DEFAULT_AMBIENT_COLOR });
 
@@ -81,7 +82,7 @@ export function useCoverFlowAmbient(
     }
     // Hold the current ambient tone while a newly focused cover finishes loading
     // so the backdrop glides directly from album A to album B without flashing default blue.
-    const cached = paletteCache.value[uri];
+    const cached = paletteCache.get(uri);
     if (cached) {
       targetColor.value = { ...cached };
       ensureAnimating();
@@ -89,11 +90,14 @@ export function useCoverFlowAmbient(
   }
 
   function registerAlbumColor(albumUri: string, color: RgbColor): void {
-    if (paletteCache.value[albumUri]) return;
-    paletteCache.value = {
-      ...paletteCache.value,
-      [albumUri]: color,
-    };
+    if (paletteCache.has(albumUri)) return;
+    if (paletteCache.size >= MAX_PALETTE_CACHE) {
+      const oldestKey = paletteCache.keys().next().value;
+      if (oldestKey !== undefined) {
+        paletteCache.delete(oldestKey);
+      }
+    }
+    paletteCache.set(albumUri, color);
     if (activeAlbum.value?.uri === albumUri) {
       targetColor.value = { ...color };
       ensureAnimating();

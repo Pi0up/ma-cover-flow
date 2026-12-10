@@ -84,10 +84,7 @@ export function useCoverFlowLibrary() {
     tracksLoadingUri.value = album.uri;
     try {
       const tracks = await api.getAlbumTracks(album.item_id, album.provider);
-      tracksCache.value = {
-        ...tracksCache.value,
-        [album.uri]: tracks,
-      };
+      tracksCache.value[album.uri] = tracks;
       return tracks;
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
